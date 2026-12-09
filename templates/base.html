@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ResolveLoop organizational issue resolution MVP">
+    <title>{% block title %}ResolveLoop{% endblock %} | ResolveLoop</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+    <div class="page-shell">
+        {% include 'partials/sidebar.html' %}
+        <main id="main-content">
+            {% include 'partials/messages.html' %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <footer class="site-footer">ResolveLoop · Issues In. Solutions Out.</footer>
+</body>
+</html>

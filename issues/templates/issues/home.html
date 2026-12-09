@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">ORGANIZATIONAL ISSUE RESOLUTION</p>
+    <h1>Issues In. Solutions Out.</h1>
+    <p class="lead">ResolveLoop is a semester project for reporting issues and coordinating their resolution across an organization.</p>
+</section>
+<section class="card">
+    <h2>What the MVP is designed to support</h2>
+    <ul class="feature-list">
+        {% for highlight in highlights %}<li>{{ highlight }}</li>{% empty %}<li>Project details are being prepared.</li>{% endfor %}
+    </ul>
+    <p class="note">These are project goals; the operational workflows are still being built.</p>
+</section>
+{% endblock %}
