@@ -1,8 +1,10 @@
-# Phase 07 classifier evaluation status
+# Historical Phase 07 BART feasibility and evaluation (superseded)
+
+> Historical record only. BART has been replaced by Cloudflare Workers AI Clef-flash by approved decision D-004. The old runner `scripts/evaluate_classifier.py` has been removed. Do not use the BART setup instructions below for the current application. Historical results and references are retained without alteration.
 
 ## Release gate
 
-Automatic routing stays disabled until the real 20-case evaluation has zero incorrect direct routes and correctly routes at least 8 of the 10 clear cases. The evaluation runner is `scripts/evaluate_classifier.py`; its labels and expected outcomes are recorded before inference. It uses the approved local `facebook/bart-large-mnli` model and does not substitute mock results.
+These results document the superseded BART model only. Its evaluation runner was removed during the provider migration; the current Cloudflare instructions and evaluation status are in `ResolveLoop_implementationplans/07_AI_Hybrid_Routing.md` and `docs/phase07_clef_evaluation.md`.
 
 ## Initial environment check on 2026-12-10
 
