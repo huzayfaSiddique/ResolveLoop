@@ -5,7 +5,7 @@
 - Product baseline: V3.1. Governance: AGENTS.md v1.2; phase-wise approval and handover rules apply.
 - Runtime: Python 3.14.4, Django 5.2.20, Pillow 13.0.0 in `.venv`.
 - Phases 01–05 are integrated into `main`; Phase 06 Cross-Department Collaboration is in progress.
-- Git baseline: `origin/main` at `5fff5d8` (merged Phase 01–05). Current branch: `phase/06-cross-department-collaboration`. Phase 05 was pushed and merged by the user. Phase 06 commits will be prepared locally for the user to push and merge.
+- Git baseline: `origin/main` at `5fff5d8` (merged Phase 01–05). Current branch: `phase/06-cross-department-collaboration`. Phase 05 was pushed and merged by the user. Phase 06 commits are prepared locally for the user to push and merge.
 
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
@@ -22,4 +22,4 @@
 - A live server bind previously failed with `[Errno 1] Operation not permitted`; browser/visual verification remains unverified. Use Django's test client for functional request coverage.
 - `.gitignore` keeps project state and implementation docs versioned.
 - Phases 01–05 are integrated on `main`; Phase 06 is on its phase-specific branch. User will push and merge the local Phase 06 commits after handoff.
-- Phase 06 is complete locally on `phase/06-cross-department-collaboration`; commits `61ccbfd` and `2e36f0f` are ready for user push/merge. No migration or dependency changes. Push and merge remain user actions.
+- Phase 06 is complete locally on `phase/06-cross-department-collaboration`; local phase commits are ready for user push/merge. No migration or dependency changes. Push and merge remain user actions.
