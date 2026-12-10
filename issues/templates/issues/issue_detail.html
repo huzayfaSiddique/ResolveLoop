@@ -18,7 +18,23 @@
         {% if can_vote %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}">{% csrf_token %}<button type="submit" name="action" value="{% if has_voted %}unjoin{% else %}join{% endif %}">{% if has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button></form>{% endif %}
         {% if is_owner and issue.status == 'pending_review' and not issue.work_orders.exists %}<p><a href="{% url 'issues:issue_edit' issue.pk %}">Edit report</a></p>{% endif %}
         {% if user.is_superuser and issue.status == 'pending_review' %}<p><a href="{% url 'issues:issue_delete' issue.pk %}">Delete eligible test report</a></p>{% endif %}
+        {% if can_verify %}<p><a class="button-link" href="{% url 'issues:issue_verify' issue.pk %}">Review completed work</a></p>{% endif %}
+        {% if can_plan_rework %}<p><a class="button-link" href="{% url 'issues:issue_rework' issue.pk %}">Plan rework</a></p>{% endif %}
     </div>
+    {% if is_owner and reporter_work_orders %}
+        <section class="card">
+            <h2>Department progress</h2>
+            <ul class="work-order-progress">
+                {% for order in reporter_work_orders %}
+                    <li>
+                        <strong>{{ order.reference }}</strong> · {{ order.department.name }} · {{ order.get_status_display }}
+                        {% if order.completed_at %}<span class="muted">Completed {{ order.completed_at|date:"M j, Y, P" }}</span>{% endif %}
+                        {% if order.resolution_photo %}<a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
     <p><a href="{% url 'issues:issue_list' %}">Back to community board</a></p>
 </article>
 {% endblock %}

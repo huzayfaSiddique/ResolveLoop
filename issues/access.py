@@ -1,7 +1,7 @@
 from django.db.models import Q
 
 from accounts.permissions import MANAGER, WORKER, role_of
-from .models import Issue, WorkOrder
+from .models import Issue, IssueUpdate, WorkOrder
 
 
 def visible_issues(user):
@@ -38,8 +38,21 @@ def accessible_issues(user):
     return visible_issues(user)
 
 
-def can_view_evidence(user, kind, issue):
-    """Allow only known issue evidence to viewers who can access its report."""
-    if kind not in {'issue_photo', 'issue_attachment'}:
+def can_view_evidence(user, kind, obj):
+    """Check evidence access against its parent issue or work-order scope."""
+    if not user.is_authenticated:
         return False
-    return user.is_authenticated and accessible_issues(user).filter(pk=issue.pk).exists()
+    if kind in {'issue_photo', 'issue_attachment'} and isinstance(obj, Issue):
+        return accessible_issues(user).filter(pk=obj.pk).exists()
+    if kind == 'resolution_photo' and isinstance(obj, WorkOrder):
+        return (
+            obj.issue.created_by_id == user.pk
+            or accessible_orders(user).filter(pk=obj.pk).exists()
+        )
+    if kind == 'history_evidence' and isinstance(obj, IssueUpdate):
+        if obj.issue.created_by_id == user.pk:
+            return True
+        if obj.work_order_id:
+            return accessible_orders(user).filter(pk=obj.work_order_id).exists()
+        return False
+    return False

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Verify {{ issue.reference }}{% endblock %}
+{% block content %}
+<header class="page-heading"><p class="eyebrow">REPORTER VERIFICATION</p><h1>Review the completed work</h1><p class="lead">The issue closes only after you accept the completed work. If it still needs attention, explain why so the responsible manager can plan rework.</p></header>
+{% for order in issue.work_orders.all %}{% if order.status == 'completed' %}<article class="card"><h2>{{ order.reference }} · {{ order.department.name }}</h2><p class="preserve-lines">{{ order.resolution_remarks }}</p><p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p>{% if order.resolution_photo %}<p><a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a></p>{% endif %}</article>{% endif %}{% endfor %}
+<section class="card"><form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}<button type="submit">Submit verification</button></form></section>
+{% endblock %}

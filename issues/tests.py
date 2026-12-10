@@ -1,5 +1,6 @@
 from io import BytesIO
 from tempfile import TemporaryDirectory
+from datetime import timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -8,6 +9,7 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from accounts.models import UserProfile
 from accounts.permissions import MANAGER, REPORTER, WORKER, ensure_role_groups
@@ -348,3 +350,181 @@ class ReporterPortalTests(TestCase):
         response = self.client.post(delete_url)
         self.assertRedirects(response, reverse('issues:my_reports'))
         self.assertFalse(Issue.objects.filter(pk=issue.pk).exists())
+
+
+class ManualWorkflowViewTests(TestCase):
+    def setUp(self):
+        ensure_role_groups()
+        User = get_user_model()
+        self.department = Department.objects.create(name='Facilities', description='Building support')
+        self.other_department = Department.objects.create(name='IT', description='Technology support')
+        self.reporter = User.objects.create_user(username='manual-reporter', password='valid-password-123')
+        self.reporter.groups.add(Group.objects.get(name=REPORTER))
+        UserProfile.objects.create(user=self.reporter)
+        self.manager = User.objects.create_user(username='manual-manager', password='valid-password-123')
+        self.manager.groups.add(Group.objects.get(name=MANAGER))
+        UserProfile.objects.create(user=self.manager, department=self.department)
+        self.other_manager = User.objects.create_user(username='other-manager', password='valid-password-123')
+        self.other_manager.groups.add(Group.objects.get(name=MANAGER))
+        UserProfile.objects.create(user=self.other_manager, department=self.other_department)
+        self.worker = User.objects.create_user(username='manual-worker', password='valid-password-123')
+        self.worker.groups.add(Group.objects.get(name=WORKER))
+        UserProfile.objects.create(user=self.worker, department=self.department)
+        self.admin = User.objects.create_superuser(username='manual-admin', password='valid-password-123')
+        self.media_directory = TemporaryDirectory()
+        self.addCleanup(self.media_directory.cleanup)
+        media_settings = override_settings(MEDIA_ROOT=self.media_directory.name)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+        self.issue = Issue.objects.create(
+            title='Ceiling leak',
+            description='Water is leaking from the ceiling in the east corridor.',
+            location='East corridor',
+            created_by=self.reporter,
+        )
+
+    def login(self, user):
+        self.client.force_login(user)
+
+    def route_issue(self):
+        self.login(self.admin)
+        response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'department': self.department.pk,
+            'task_description': 'Inspect the roof and repair the leak.',
+            'confirm_severity': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.issue.refresh_from_db()
+        return self.issue.work_orders.get()
+
+    def acknowledge_order(self, order):
+        self.login(self.manager)
+        return self.client.post(reverse('issues:workorder_acknowledge', args=[order.pk]), {
+            'severity': self.issue.severity,
+        })
+
+    def assign_order(self, order):
+        deadline = timezone.localtime(timezone.now() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+        return self.client.post(reverse('issues:workorder_assign', args=[order.pk]), {
+            'worker': self.worker.pk,
+            'deadline': deadline,
+            'reason': '',
+        })
+
+    def photo_upload(self):
+        from PIL import Image
+        content = BytesIO()
+        Image.new('RGB', (10, 10), 'green').save(content, format='PNG')
+        return SimpleUploadedFile('completion.png', content.getvalue(), content_type='image/png')
+
+    def test_admin_route_requires_review_and_sets_manual_state(self):
+        self.login(self.admin)
+        route_url = reverse('issues:issue_route', args=[self.issue.pk])
+        response = self.client.get(reverse('issues:admin_dashboard'))
+        self.assertContains(response, self.issue.reference)
+        self.assertEqual(self.client.get(route_url).status_code, 200)
+        self.assertFalse(WorkOrder.objects.exists())
+
+        response = self.client.post(route_url, {
+            'department': self.department.pk,
+            'task_description': 'Inspect the roof and repair the leak.',
+            'confirm_severity': 'on',
+        })
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.issue.refresh_from_db()
+        order = self.issue.work_orders.get()
+        self.assertEqual(self.issue.status, Issue.Status.OPEN)
+        self.assertEqual(self.issue.routing_method, Issue.RoutingMethod.MANUAL)
+        self.assertTrue(self.issue.severity_confirmed)
+        self.assertEqual(order.status, WorkOrder.Status.PENDING_ASSIGNMENT)
+        self.assertEqual(order.updates.get(action='issue_routed').new_status, Issue.Status.OPEN)
+
+    def test_routing_rejects_department_without_active_manager_and_nonadmin(self):
+        empty_department = Department.objects.create(name='Library', description='Library support')
+        self.login(self.admin)
+        response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'department': empty_department.pk,
+            'task_description': 'Check the reading room.',
+            'confirm_severity': 'on',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'active Department Manager')
+        self.assertFalse(WorkOrder.objects.exists())
+        self.login(self.reporter)
+        self.assertEqual(self.client.get(reverse('issues:admin_dashboard')).status_code, 403)
+
+    def test_http_lifecycle_and_evidence_are_scoped(self):
+        order = self.route_issue()
+        self.assertEqual(self.acknowledge_order(order).status_code, 302)
+        response = self.assign_order(order)
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.assigned_to, self.worker)
+
+        self.login(self.worker)
+        self.assertContains(self.client.get(reverse('issues:worker_dashboard')), order.reference)
+        self.assertEqual(self.client.get(reverse('issues:workorder_start', args=[order.pk])).status_code, 405)
+        start_url = reverse('issues:workorder_start', args=[order.pk])
+        csrf_client = self.client_class(enforce_csrf_checks=True)
+        csrf_client.force_login(self.worker)
+        self.assertEqual(csrf_client.post(start_url).status_code, 403)
+        order.refresh_from_db()
+        self.assertEqual(order.status, WorkOrder.Status.ASSIGNED)
+        self.assertRedirects(self.client.post(start_url), reverse('issues:workorder_detail', args=[order.pk]))
+        complete_url = reverse('issues:workorder_complete', args=[order.pk])
+        response = self.client.post(complete_url, {'resolution_remarks': '   '})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Completion remarks are required.')
+        response = self.client.post(complete_url, {
+            'resolution_remarks': 'Repaired the roof flashing.',
+            'resolution_photo': self.photo_upload(),
+        })
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.issue.refresh_from_db()
+        self.assertEqual(order.status, WorkOrder.Status.COMPLETED)
+        self.assertEqual(self.issue.status, Issue.Status.AWAITING_VERIFICATION)
+        completion_event = self.issue.updates.get(action='work_completed')
+        self.assertTrue(completion_event.evidence)
+        evidence_url = reverse('issues:evidence', args=['resolution_photo', order.pk])
+        history_url = reverse('issues:evidence', args=['history_evidence', completion_event.pk])
+        self.assertEqual(self.client.get(evidence_url).status_code, 200)
+        self.assertEqual(self.client.get(history_url).status_code, 200)
+
+        self.login(self.reporter)
+        issue_detail = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertContains(issue_detail, 'Department progress')
+        self.assertContains(issue_detail, 'Awaiting verification')
+        self.assertEqual(self.client.get(evidence_url)['Content-Type'], 'image/png')
+        self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[order.pk])).status_code, 200)
+        self.login(self.other_manager)
+        self.assertEqual(self.client.get(evidence_url).status_code, 404)
+        self.assertEqual(self.client.get(history_url).status_code, 404)
+        self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[order.pk])).status_code, 404)
+
+        self.login(self.reporter)
+        verify_url = reverse('issues:issue_verify', args=[self.issue.pk])
+        response = self.client.post(verify_url, {'accepted': 'no', 'reason': 'The corridor is still wet.'})
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.issue.refresh_from_db()
+        self.assertEqual(self.issue.status, Issue.Status.REOPENED)
+        self.login(self.manager)
+        rework_url = reverse('issues:issue_rework', args=[self.issue.pk])
+        self.assertEqual(self.client.get(rework_url).status_code, 200)
+        response = self.client.post(rework_url, {'orders': [order.pk], 'reason': 'The repair did not hold.'})
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
+        order.refresh_from_db()
+        self.issue.refresh_from_db()
+        self.assertEqual(order.status, WorkOrder.Status.PENDING_ASSIGNMENT)
+        self.assertEqual(self.issue.status, Issue.Status.OPEN)
+        self.assertEqual(self.issue.updates.get(action='work_completed').comment, 'Repaired the roof flashing.')
+        self.assertEqual(self.client.get(history_url).status_code, 200)
+
+    def test_manager_and_worker_dashboards_filter_to_their_own_orders(self):
+        order = self.route_issue()
+        self.login(self.manager)
+        response = self.client.get(reverse('issues:manager_dashboard'))
+        self.assertContains(response, order.reference)
+        self.login(self.other_manager)
+        self.assertNotContains(self.client.get(reverse('issues:manager_dashboard')), order.reference)
+        self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[order.pk])).status_code, 404)

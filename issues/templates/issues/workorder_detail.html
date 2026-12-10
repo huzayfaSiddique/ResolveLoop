@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ order.reference }}{% endblock %}
+{% block content %}
+<header class="page-heading"><p class="eyebrow">WORK ORDER · {{ order.reference }}</p><h1>{{ order.issue.reference }} — {{ order.issue.title }}</h1><p class="lead">{{ order.get_status_display }} · {{ order.department.name }}</p></header>
+<article class="card">
+    <h2>Issue report</h2><p>{{ order.issue.location }}</p><p class="preserve-lines">{{ order.issue.description }}</p>
+    {% if order.issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' order.issue.pk %}">View issue photo</a></p>{% endif %}
+    {% if order.issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' order.issue.pk %}">Download issue PDF</a></p>{% endif %}
+    <p>Reported severity: {{ order.issue.get_severity_display }}{% if order.issue.severity_confirmed %} · confirmed{% else %} · provisional{% endif %}</p>
+</article>
+{% if not is_reporter %}<article class="card"><h2>Department task</h2><p class="preserve-lines">{{ order.task_description }}</p>
+    {% if order.acknowledged_at %}<p>Acknowledged {{ order.acknowledged_at|date:"M j, Y, P" }}</p>{% endif %}
+    {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% endif %}
+    {% if order.deadline %}<p>Deadline: {{ order.deadline|date:"M j, Y, P" }}</p>{% endif %}
+    {% if order.started_at %}<p>Started {{ order.started_at|date:"M j, Y, P" }}</p>{% endif %}
+    {% if order.completed_at %}<p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p class="preserve-lines">{{ order.resolution_remarks }}</p>{% endif %}
+    {% if order.resolution_photo %}<p><a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a></p>{% endif %}
+</article>{% else %}<article class="card"><h2>Progress</h2><p>{{ order.get_status_display }}</p>{% if order.completed_at %}<p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p class="preserve-lines">{{ order.resolution_remarks }}</p>{% if order.resolution_photo %}<p><a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a></p>{% endif %}{% endif %}</article>{% endif %}
+{% if can_acknowledge %}<section class="card"><h2>Acknowledge and review severity</h2><form method="post" action="{% url 'issues:workorder_acknowledge' order.pk %}" class="workflow-form">{% csrf_token %}{{ severity_form.as_p }}<button type="submit">Acknowledge work order</button></form></section>{% endif %}
+{% if can_assign %}<section class="card"><h2>Assign or reassign a worker</h2><form method="post" action="{% url 'issues:workorder_assign' order.pk %}" class="workflow-form">{% csrf_token %}{{ assignment_form.as_p }}<button type="submit">Save assignment</button></form></section>{% endif %}
+{% if can_start %}<form method="post" action="{% url 'issues:workorder_start' order.pk %}" class="card">{% csrf_token %}<button type="submit">Start work</button></form>{% endif %}
+{% if can_complete %}<section class="card"><h2>Record completed work</h2><form method="post" enctype="multipart/form-data" action="{% url 'issues:workorder_complete' order.pk %}" class="workflow-form">{% csrf_token %}{{ completion_form.as_p }}<button type="submit">Submit completion</button></form></section>{% endif %}
+{% if action_error %}<p class="error-note">{{ action_error }}</p>{% endif %}
+<p><a href="{% if role == 'Super Admin' %}{% url 'issues:admin_dashboard' %}{% elif role == 'Department Manager' %}{% url 'issues:manager_dashboard' %}{% elif role == 'Worker' %}{% url 'issues:worker_dashboard' %}{% else %}{% url 'issues:issue_detail' order.issue.pk %}{% endif %}">Back to dashboard</a></p>
+{% endblock %}
