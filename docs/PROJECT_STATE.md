@@ -31,3 +31,5 @@
 - Phases 01–07 are integrated on `main`; Phase 08 remains on `phase/08-priority` until the user pushes and merges it.
 - Phase 08 changed `README.md`, this state file, `docs/IMPLEMENTATION_LOG.md`, `docs/VIVA_GUIDE.md`, `issues/forms.py`, `issues/intelligence.py`, `issues/views.py`, three role dashboard templates, the duplicate-review template, `issues/test_phase08.py`, and one Phase 07 test fixture. No migrations or dependencies were added.
 - Phase 08 branch: `phase/08-priority`, based on integrated `main` at `3eca584`. No push or merge was performed; user will push and merge.
+- Phase 08 commits: `681db37` (implementation/tests), `d638674` (documentation handover).
+- Before Phase 09 implementation, recover the authoritative V3.1 specification, shared contract and master index: these files are absent from the current checkout. The local numbered Phase 09 plan is available but ignored by Git, so do not treat it as a tracked source of truth.
