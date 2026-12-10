@@ -258,10 +258,25 @@ class ReporterPortalTests(TestCase):
         self.assertEqual(issue.affected_users.count(), 0)
         self.client.force_login(self.reporter)
         self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 403)
-        issue.status = Issue.Status.CLOSED
+        issue.status = Issue.Status.AWAITING_VERIFICATION
         issue.save()
         self.client.force_login(self.other)
         self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 403)
+        issue.status = Issue.Status.CLOSED
+        issue.save()
+        self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 403)
+
+    def test_missing_or_unknown_evidence_returns_not_found(self):
+        issue = self.create_issue(is_visible=True)
+
+        self.assertEqual(
+            self.client.get(reverse('issues:evidence', args=['issue_photo', issue.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('issues:evidence', args=['unknown_kind', issue.pk])).status_code,
+            404,
+        )
 
     def test_vote_endpoint_requires_post_and_csrf(self):
         issue = self.create_issue(is_visible=True)
