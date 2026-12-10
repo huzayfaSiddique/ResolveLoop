@@ -7,10 +7,12 @@ from .models import Issue
 TOP_SCORE_THRESHOLD = 0.85
 RUNNER_UP_THRESHOLD = 0.65
 MINIMUM_SCORE_GAP = 0.20
+CRITICAL_SAFETY_THRESHOLD = 0.50
 
 REASON_MESSAGES = {
     'automatic_routing_disabled': 'Automatic routing is disabled; review the suggestions and route manually.',
     'critical_safety_review': 'Critical reports require immediate human review.',
+    'private_report_review': 'Private reports are not sent to the external classifier; review and route manually.',
     'classifier_failed': 'The classifier could not provide a valid result; route this report manually.',
     'unclear_candidate': 'No department is a clear match; route this report manually.',
     'score_below_threshold': 'The top model score is below the direct-routing threshold.',
@@ -53,7 +55,10 @@ def validate_classifier_scores(result):
             return None
         if isinstance(score, bool) or not isinstance(score, (int, float)):
             return None
-        score = float(score)
+        try:
+            score = float(score)
+        except (OverflowError, ValueError):
+            return None
         if not math.isfinite(score) or not 0 <= score <= 1:
             return None
         if department_id is None:
@@ -76,20 +81,39 @@ def decide_routing(result, issue, eligible_department_ids, *, enabled):
     severity = getattr(issue, 'severity', issue)
     if severity == Issue.Severity.CRITICAL:
         return _manual('critical_safety_review')
+    if not getattr(issue, 'is_visible', True):
+        return _manual('private_report_review')
     scores = validate_classifier_scores(result)
     if scores is None:
         return _manual('classifier_failed')
     if not enabled:
         return _manual('automatic_routing_disabled')
+    safety_score = result.get('critical_safety_score')
+    if isinstance(safety_score, bool) or not isinstance(safety_score, (int, float)):
+        return _manual('classifier_failed')
+    try:
+        safety_score = float(safety_score)
+    except (OverflowError, ValueError):
+        return _manual('classifier_failed')
+    if not math.isfinite(safety_score) or not 0 <= safety_score <= 1:
+        return _manual('classifier_failed')
+    if safety_score >= CRITICAL_SAFETY_THRESHOLD:
+        return _manual('critical_safety_review')
 
-    top, runner_up = scores[:2]
-    if top['department_id'] is None:
+    departments = [item for item in scores if item['department_id'] is not None]
+    unclear = next(item for item in scores if item['department_id'] is None)
+    if not departments:
+        return _manual('unclear_candidate')
+    ranked_departments = sorted(departments, key=lambda item: (-item['score'], item['label']))
+    top = ranked_departments[0]
+    runner_up_score = ranked_departments[1]['score'] if len(ranked_departments) > 1 else 0
+    if unclear['score'] >= top['score']:
         return _manual('unclear_candidate')
     if top['score'] < TOP_SCORE_THRESHOLD:
         return _manual('score_below_threshold')
-    if runner_up['score'] >= RUNNER_UP_THRESHOLD:
+    if sum(item['score'] >= RUNNER_UP_THRESHOLD for item in departments) >= 2:
         return _manual('possible_multiple_departments')
-    if top['score'] - runner_up['score'] < MINIMUM_SCORE_GAP:
+    if top['score'] - runner_up_score < MINIMUM_SCORE_GAP:
         return _manual('ambiguous_scores')
 
     eligible_ids = set(eligible_department_ids)

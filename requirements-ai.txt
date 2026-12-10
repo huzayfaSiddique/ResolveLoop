@@ -1,5 +1,2 @@
-# Optional Phase 07 inference dependencies are not pinned here.
-# Full precision and CPU int8 BART were evaluated in an isolated environment
-# on 2026-12-10. Both completed the 20-case set but failed the release gate;
-# see docs/phase07_ai_evaluation.md and its per-case reports. No production
-# int8 integration or dependency pins are approved. Keep automatic routing off.
+# Phase 07 Cloudflare Workers AI uses the Python standard library urllib client.
+# No classifier-only packages, Transformers or PyTorch are required.

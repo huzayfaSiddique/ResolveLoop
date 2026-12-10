@@ -1,3 +1,5 @@
+import math
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -148,6 +150,14 @@ def apply_ai_routing(issue, classifier_result, *, automatic_enabled=False):
         'model': classifier_result.get('model') if isinstance(classifier_result, dict) else '',
         'scores': validated_scores or [],
     }
+    safety_score = classifier_result.get('critical_safety_score') if isinstance(classifier_result, dict) else None
+    if isinstance(safety_score, (int, float)) and not isinstance(safety_score, bool):
+        try:
+            safety_score = float(safety_score)
+        except (OverflowError, ValueError):
+            safety_score = None
+        if safety_score is not None and math.isfinite(safety_score) and 0 <= safety_score <= 1:
+            safe_result['critical_safety_score'] = safety_score
     error_code = classifier_result.get('error') if isinstance(classifier_result, dict) else None
     if error_code:
         safe_result['error'] = (

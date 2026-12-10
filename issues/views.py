@@ -29,7 +29,7 @@ from .forms import (
     SearchForm,
     SeverityReviewForm,
 )
-from .ai_utils import classify_departments
+from .ai_utils import MODEL_ID, classify_departments
 from .models import Department, Issue, IssueUpdate, WorkOrder
 from .workflow import (
     acknowledge_order,
@@ -149,11 +149,19 @@ class IssueCreateView(LoginRequiredMixin, CreateView):
             form.save_m2m()
             log_event(self.object, self.request.user, 'issue_created')
         if settings.RESOLVELOOP_AI_ENABLED:
-            classification_text = f'{self.object.title}\n\n{self.object.description}'
-            classifier_result = classify_departments(
-                classification_text,
-                Department.objects.filter(is_active=True).order_by('pk'),
-            )
+            if self.object.severity == Issue.Severity.CRITICAL:
+                classifier_result = {'model': MODEL_ID, 'scores': [], 'error': 'critical_report'}
+            elif not self.object.is_visible:
+                classifier_result = {'model': MODEL_ID, 'scores': [], 'error': 'private_report'}
+            else:
+                classification_text = f'{self.object.title}\n\n{self.object.description}'
+                classifier_result = classify_departments(
+                    classification_text,
+                    Department.objects.filter(is_active=True).order_by('pk'),
+                    account_id=settings.CLOUDFLARE_ACCOUNT_ID,
+                    api_token=settings.CLOUDFLARE_API_TOKEN,
+                    model=settings.CLOUDFLARE_AI_MODEL,
+                )
             apply_ai_routing(
                 self.object,
                 classifier_result,
