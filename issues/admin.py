@@ -1,10 +1,33 @@
 from django.contrib import admin
+from django import forms
+from django.core.exceptions import ValidationError
 
 from .models import Category, Department, Issue, IssueUpdate, WorkOrder
 
 
+ACTIVE_ASSIGNMENT_STATUSES = [
+    WorkOrder.Status.PENDING_ASSIGNMENT,
+    WorkOrder.Status.ASSIGNED,
+    WorkOrder.Status.IN_PROGRESS,
+]
+
+
+class DepartmentAdminForm(forms.ModelForm):
+    class Meta:
+        model = Department
+        fields = '__all__'
+
+    def clean_is_active(self):
+        is_active = self.cleaned_data['is_active']
+        if self.instance.pk and self.instance.is_active and not is_active:
+            if self.instance.work_orders.filter(status__in=ACTIVE_ASSIGNMENT_STATUSES).exists():
+                raise ValidationError('Complete or transfer active work orders before deactivating this department.')
+        return is_active
+
+
 @admin.register(Department)
 class DepartmentAdmin(admin.ModelAdmin):
+    form = DepartmentAdminForm
     list_display = ('name', 'is_active')
     list_filter = ('is_active',)
     search_fields = ('name', 'description')

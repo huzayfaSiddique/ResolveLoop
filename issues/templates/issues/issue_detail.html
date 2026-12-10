@@ -21,13 +21,13 @@
         {% if can_verify %}<p><a class="button-link" href="{% url 'issues:issue_verify' issue.pk %}">Review completed work</a></p>{% endif %}
         {% if can_plan_rework %}<p><a class="button-link" href="{% url 'issues:issue_rework' issue.pk %}">Plan rework</a></p>{% endif %}
     </div>
-    {% if is_owner and reporter_work_orders %}
+    {% if can_view_order_progress %}
         <section class="card">
-            <h2>Department progress</h2>
+            <h2>Department progress · {{ completed_order_count }}/{{ required_order_count }} work orders complete</h2>
             <ul class="work-order-progress">
-                {% for order in reporter_work_orders %}
+                {% for order in visible_work_orders %}
                     <li>
-                        <strong>{{ order.reference }}</strong> · {{ order.department.name }} · {{ order.get_status_display }}
+                        {% if is_owner %}{{ order.get_status_display }}{% else %}<strong><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }}</a></strong> · {{ order.department.name }} · {{ order.get_status_display }}{% endif %}
                         {% if order.completed_at %}<span class="muted">Completed {{ order.completed_at|date:"M j, Y, P" }}</span>{% endif %}
                         {% if order.resolution_photo %}<a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a>{% endif %}
                     </li>

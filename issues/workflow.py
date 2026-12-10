@@ -5,6 +5,8 @@ from django.utils import timezone
 from accounts.permissions import MANAGER, REPORTER, WORKER, role_of
 from .models import Department, Issue, IssueUpdate, WorkOrder
 
+MAX_INITIAL_WORK_ORDERS = 10
+
 
 def log_event(
     issue,
@@ -97,10 +99,10 @@ def _active_manager_exists(department):
 
 @transaction.atomic
 def create_work_orders(actor, issue, specs, routing_method='manual'):
-    """Route one pending report to one active department for Phase 05."""
+    """Create one initial manual route with a bounded set of required orders."""
     _role_required(actor, 'Super Admin')
     if routing_method != Issue.RoutingMethod.MANUAL:
-        raise ValidationError('Phase 05 supports manual routing only.')
+        raise ValidationError('Initial routing must be manually reviewed.')
 
     current_issue = _locked_issue(issue)
     if current_issue.status != Issue.Status.PENDING_REVIEW:
@@ -111,42 +113,229 @@ def create_work_orders(actor, issue, specs, routing_method='manual'):
     try:
         validated_specs = list(specs)
     except TypeError as error:
-        raise ValidationError('Provide one department and task description.') from error
-    if len(validated_specs) != 1:
-        raise ValidationError('Phase 05 routes a report to one department at a time.')
+        raise ValidationError('Provide department and task-description pairs.') from error
+    if not 1 <= len(validated_specs) <= MAX_INITIAL_WORK_ORDERS:
+        raise ValidationError(f'Provide between one and {MAX_INITIAL_WORK_ORDERS} work orders.')
 
-    department, task_description = validated_specs[0]
-    task_description = task_description.strip() if isinstance(task_description, str) else ''
-    if not isinstance(department, Department) or not department.pk or not department.is_active:
-        raise ValidationError('Choose an active department.')
-    if not task_description:
-        raise ValidationError('A work order needs a task description.')
-    if not _active_manager_exists(department):
-        raise ValidationError('This department has no active department manager.')
+    checked_specs = []
+    seen_specs = set()
+    for spec in validated_specs:
+        if not isinstance(spec, (tuple, list)) or len(spec) != 2:
+            raise ValidationError('Each work order needs one department and one task description.')
+        department, task_description = spec
+        if not isinstance(department, Department) or not department.pk:
+            raise ValidationError('Choose an active department.')
+        try:
+            department = Department.objects.select_for_update().get(pk=department.pk)
+        except Department.DoesNotExist as error:
+            raise ValidationError('Choose an active department.') from error
+        task_description = task_description.strip() if isinstance(task_description, str) else ''
+        if not department.is_active:
+            raise ValidationError('Choose an active department.')
+        if not task_description:
+            raise ValidationError('A work order needs a task description.')
+        if not _active_manager_exists(department):
+            raise ValidationError(f'{department.name} has no active Department Manager.')
+        duplicate_key = (department.pk, task_description)
+        if duplicate_key in seen_specs:
+            raise ValidationError('Remove duplicate department and task rows.')
+        seen_specs.add(duplicate_key)
+        checked_specs.append((department, task_description))
 
     previous_status = current_issue.status
-    order = WorkOrder.objects.create(
-        issue=current_issue,
-        department=department,
-        task_description=task_description,
-        status=WorkOrder.Status.PENDING_ASSIGNMENT,
-        routed_at=timezone.now(),
-    )
+    orders = []
+    for department, task_description in checked_specs:
+        order = WorkOrder.objects.create(
+            issue=current_issue,
+            department=department,
+            task_description=task_description,
+            status=WorkOrder.Status.PENDING_ASSIGNMENT,
+            routed_at=timezone.now(),
+        )
+        orders.append(order)
     current_issue.status = Issue.Status.OPEN
     current_issue.routing_method = Issue.RoutingMethod.MANUAL
     current_issue.save(update_fields=['status', 'routing_method', 'updated_at'])
+    for order in orders:
+        log_event(
+            current_issue,
+            actor,
+            'issue_routed',
+            work_order=order,
+            comment=f'Routed to {order.department.name}.',
+            previous_status=previous_status,
+            new_status=current_issue.status,
+        )
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'routing_method', 'updated_at'])
+    return orders
+
+
+def _active_managed_department(department):
+    department_id = department.pk if isinstance(department, Department) else department
+    if not department_id:
+        raise ValidationError('Choose an active department.')
+    try:
+        current = Department.objects.select_for_update().get(pk=department_id)
+    except Department.DoesNotExist as error:
+        raise ValidationError('Choose an active department.') from error
+    if not current.is_active:
+        raise ValidationError('Choose an active department.')
+    if not _active_manager_exists(current):
+        raise ValidationError(f'{current.name} has no active Department Manager.')
+    return current
+
+
+def _valid_request_type(request_type):
+    if request_type not in IssueUpdate.RequestType.values:
+        raise ValidationError('Choose a valid department request type.')
+
+
+@transaction.atomic
+def request_department_change(actor, order, request_type, reason, target_department=None):
+    """Record a manager's transfer, collaboration, or capacity request."""
+    current_order = _locked_order(order)
+    _manager_owns_order(actor, current_order)
+    current_issue = _locked_issue(current_order.issue_id)
+    if current_issue.status == Issue.Status.CLOSED:
+        raise ValidationError('Closed issues cannot be changed.')
+    if current_order.status == WorkOrder.Status.CANCELLED:
+        raise ValidationError('A cancelled work order cannot be changed.')
+    _valid_request_type(request_type)
+    reason = reason.strip() if isinstance(reason, str) else ''
+    if not reason:
+        raise ValidationError('Explain why this department request is needed.')
+
+    target = None
+    if request_type == IssueUpdate.RequestType.CAPACITY:
+        if target_department is not None:
+            raise ValidationError('Capacity requests do not have a target department.')
+    else:
+        if target_department is None:
+            raise ValidationError('Choose a target department.')
+        target = _active_managed_department(target_department)
+        if request_type == IssueUpdate.RequestType.TRANSFER and target.pk == current_order.department_id:
+            raise ValidationError('A transfer must target a different department.')
+
+    if current_issue.updates.filter(
+        work_order=current_order,
+        request_type=request_type,
+        request_state=IssueUpdate.RequestState.PENDING,
+    ).exists():
+        raise ValidationError('A request of this type is already pending for this work order.')
+
+    previous_status = current_issue.status
+    event = log_event(
+        current_issue,
+        actor,
+        'department_request',
+        work_order=current_order,
+        comment=reason,
+        previous_status=previous_status,
+        new_status=previous_status,
+    )
+    event.request_type = request_type
+    event.request_state = IssueUpdate.RequestState.PENDING
+    event.requested_department = target
+    event.save(update_fields=['request_type', 'request_state', 'requested_department'])
+    sync_issue_status(current_issue)
+    return event
+
+
+@transaction.atomic
+def review_department_request(
+    actor,
+    request,
+    approved,
+    reason,
+    target_department=None,
+    task_description='',
+):
+    """Review a pending department request and preserve its original audit event."""
+    _role_required(actor, 'Super Admin')
+    request_id = request.pk if isinstance(request, IssueUpdate) else request
+    try:
+        current_request = IssueUpdate.objects.select_for_update().get(pk=request_id)
+    except IssueUpdate.DoesNotExist as error:
+        raise ValidationError('This department request no longer exists.') from error
+    current_issue = _locked_issue(current_request.issue_id)
+    if current_request.action != 'department_request' or not current_request.work_order_id:
+        raise ValidationError('This audit event is not a department request.')
+    current_order = _locked_order(current_request.work_order_id)
+    if current_order.issue_id != current_issue.pk:
+        raise ValidationError('The request source work order is invalid.')
+    if current_request.request_state != IssueUpdate.RequestState.PENDING:
+        raise ValidationError('Only a pending department request can be reviewed.')
+    if current_issue.status == Issue.Status.CLOSED:
+        raise ValidationError('Closed issues cannot be changed.')
+    if type(approved) is not bool:
+        raise ValidationError('Choose whether to approve or reject the request.')
+    if current_order.status == WorkOrder.Status.CANCELLED and approved:
+        raise ValidationError('A request for a cancelled work order cannot be approved.')
+    reason = reason.strip() if isinstance(reason, str) else ''
+    if not reason:
+        raise ValidationError('Enter the review decision reason.')
+    _valid_request_type(current_request.request_type)
+
+    target = None
+    new_description = task_description.strip() if isinstance(task_description, str) else ''
+    if approved and current_request.request_type in {
+        IssueUpdate.RequestType.TRANSFER,
+        IssueUpdate.RequestType.COLLABORATION,
+    }:
+        target_id = target_department or current_request.requested_department_id
+        target = _active_managed_department(target_id)
+        if current_request.requested_department_id and target.pk != current_request.requested_department_id:
+            raise ValidationError('Review the target department requested by the manager.')
+        if current_request.request_type == IssueUpdate.RequestType.TRANSFER:
+            if target.pk == current_order.department_id:
+                raise ValidationError('A transfer must target a different department.')
+            new_description = new_description or current_order.task_description
+        else:
+            if not new_description:
+                raise ValidationError('Describe the collaboration work order.')
+            if target.pk == current_order.department_id and new_description == current_order.task_description:
+                raise ValidationError('Same-department collaboration needs a distinct work description.')
+    elif target_department is not None:
+        raise ValidationError('This decision does not accept a target department.')
+
+    previous_status = current_issue.status
+    current_request.request_state = (
+        IssueUpdate.RequestState.APPROVED if approved else IssueUpdate.RequestState.REJECTED
+    )
+    current_request.save(update_fields=['request_state'])
+    if approved and current_request.request_type == IssueUpdate.RequestType.TRANSFER:
+        current_order.status = WorkOrder.Status.CANCELLED
+        current_order.save(update_fields=['status'])
+        replacement = WorkOrder.objects.create(
+            issue=current_issue,
+            department=target,
+            task_description=new_description,
+            status=WorkOrder.Status.PENDING_ASSIGNMENT,
+            routed_at=timezone.now(),
+        )
+        log_event(current_issue, actor, 'department_transfer_approved', work_order=replacement, comment=reason)
+    elif approved and current_request.request_type == IssueUpdate.RequestType.COLLABORATION:
+        WorkOrder.objects.create(
+            issue=current_issue,
+            department=target,
+            task_description=new_description,
+            status=WorkOrder.Status.PENDING_ASSIGNMENT,
+            routed_at=timezone.now(),
+        )
     log_event(
         current_issue,
         actor,
-        'issue_routed',
-        work_order=order,
-        comment=f'Routed to {department.name}.',
+        'department_request_reviewed',
+        work_order=current_order,
+        comment=reason,
         previous_status=previous_status,
-        new_status=current_issue.status,
+        new_status=previous_status,
     )
-    if isinstance(issue, Issue):
-        _copy_fields(issue, current_issue, ['status', 'routing_method', 'updated_at'])
-    return [order]
+    sync_issue_status(current_issue)
+    if isinstance(request, IssueUpdate):
+        request.request_state = current_request.request_state
+    return current_request
 
 
 @transaction.atomic
@@ -466,6 +655,8 @@ def plan_rework(actor, issue, orders, reason):
         raise PermissionDenied('Only a Super Admin or relevant department manager may plan rework.')
     if current_issue.status != Issue.Status.REOPENED:
         raise ValidationError('Rework can only be planned for a reopened issue.')
+    if role == MANAGER and current_issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED).count() > 1:
+        raise PermissionDenied('A Super Admin must coordinate rework across multiple required work orders.')
     reason = reason.strip() if isinstance(reason, str) else ''
     if not reason:
         raise ValidationError('Explain why the issue needs rework.')
@@ -496,6 +687,10 @@ def plan_rework(actor, issue, orders, reason):
 
     previous_status = current_issue.status
     for current_order in locked_orders:
+        previous_attempt = '; '.join(
+            f'{field_name}={getattr(current_order, field_name).isoformat() if getattr(current_order, field_name) else "none"}'
+            for field_name in ('assigned_at', 'started_at', 'completed_at', 'deadline')
+        )
         if current_order.resolution_remarks or current_order.resolution_photo:
             log_event(
                 current_issue,
@@ -522,7 +717,7 @@ def plan_rework(actor, issue, orders, reason):
             actor,
             'rework_planned',
             work_order=current_order,
-            comment=reason,
+            comment=f'{reason}\nPrevious attempt timestamps: {previous_attempt}',
             previous_status=previous_status,
             new_status=Issue.Status.OPEN,
         )

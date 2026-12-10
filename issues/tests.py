@@ -16,6 +16,7 @@ from accounts.permissions import MANAGER, REPORTER, WORKER, ensure_role_groups
 from .forms import MAX_UPLOAD_BYTES
 from .models import Category, Department, Issue, IssueUpdate, WorkOrder
 from .access import accessible_issues, accessible_orders, visible_issues
+from .admin import DepartmentAdminForm
 
 
 class PublicPageTests(TestCase):
@@ -389,8 +390,10 @@ class ManualWorkflowViewTests(TestCase):
     def route_issue(self):
         self.login(self.admin)
         response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
-            'department': self.department.pk,
-            'task_description': 'Inspect the roof and repair the leak.',
+            'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
+            'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
+            'departments-0-department': self.department.pk,
+            'departments-0-task_description': 'Inspect the roof and repair the leak.',
             'confirm_severity': 'on',
         })
         self.assertEqual(response.status_code, 302)
@@ -426,8 +429,10 @@ class ManualWorkflowViewTests(TestCase):
         self.assertFalse(WorkOrder.objects.exists())
 
         response = self.client.post(route_url, {
-            'department': self.department.pk,
-            'task_description': 'Inspect the roof and repair the leak.',
+            'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
+            'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
+            'departments-0-department': self.department.pk,
+            'departments-0-task_description': 'Inspect the roof and repair the leak.',
             'confirm_severity': 'on',
         })
         self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
@@ -439,12 +444,87 @@ class ManualWorkflowViewTests(TestCase):
         self.assertEqual(order.status, WorkOrder.Status.PENDING_ASSIGNMENT)
         self.assertEqual(order.updates.get(action='issue_routed').new_status, Issue.Status.OPEN)
 
+    def test_admin_can_route_multiple_distinct_responsibilities_and_reporter_sees_safe_progress(self):
+        self.issue.is_visible = True
+        self.issue.save(update_fields=['is_visible'])
+        self.login(self.admin)
+        response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'confirm_severity': 'on',
+            'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
+            'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
+            'departments-0-department': self.department.pk,
+            'departments-0-task_description': 'Inspect the roof and repair the leak.',
+            'departments-1-department': self.department.pk,
+            'departments-1-task_description': 'Dry and repaint the east corridor ceiling.',
+        })
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual(self.issue.work_orders.count(), 2)
+        self.login(self.reporter)
+        response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertContains(response, '0/2 work orders complete')
+        self.assertContains(response, 'Pending assignment')
+        self.assertNotContains(response, 'Dry and repaint the east corridor ceiling.')
+        self.login(self.other_manager)
+        response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Dry and repaint the east corridor ceiling.')
+        self.login(self.worker)
+        response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Dry and repaint the east corridor ceiling.')
+
+    def test_routing_rejects_exact_duplicate_department_task_pair(self):
+        self.login(self.admin)
+        response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'confirm_severity': 'on',
+            'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
+            'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
+            'departments-0-department': self.department.pk,
+            'departments-0-task_description': 'Inspect the roof.',
+            'departments-1-department': self.department.pk,
+            'departments-1-task_description': 'Inspect the roof.',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'duplicate department and work-description')
+        self.assertFalse(WorkOrder.objects.exists())
+
+    def test_manager_transfer_request_moves_scope_after_admin_approval(self):
+        order = self.route_issue()
+        self.login(self.manager)
+        request_url = reverse('issues:workorder_request', args=[order.pk])
+        response = self.client.post(request_url, {
+            'request_type': IssueUpdate.RequestType.TRANSFER,
+            'target_department': self.other_department.pk,
+            'reason': 'The specialist equipment belongs to IT.',
+        })
+        self.assertRedirects(response, reverse('issues:workorder_detail', args=[order.pk]))
+        request_update = IssueUpdate.objects.get(request_state=IssueUpdate.RequestState.PENDING)
+        self.login(self.admin)
+        review_url = reverse('issues:request_review', args=[request_update.pk])
+        response = self.client.post(review_url, {
+            'approved': 'True', 'reason': 'Approved after confirming department responsibility.',
+        })
+        self.assertRedirects(response, reverse('issues:admin_dashboard'))
+        order.refresh_from_db()
+        request_update.refresh_from_db()
+        replacement = self.issue.work_orders.exclude(pk=order.pk).get()
+        self.assertEqual(order.status, WorkOrder.Status.CANCELLED)
+        self.assertEqual(replacement.department, self.other_department)
+        self.assertEqual(request_update.request_state, IssueUpdate.RequestState.APPROVED)
+        self.assertEqual(self.client.get(review_url).status_code, 404)
+        self.login(self.manager)
+        self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[order.pk])).status_code, 404)
+        self.login(self.other_manager)
+        self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[replacement.pk])).status_code, 200)
+
     def test_routing_rejects_department_without_active_manager_and_nonadmin(self):
         empty_department = Department.objects.create(name='Library', description='Library support')
         self.login(self.admin)
         response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
-            'department': empty_department.pk,
-            'task_description': 'Check the reading room.',
+            'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
+            'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
+            'departments-0-department': empty_department.pk,
+            'departments-0-task_description': 'Check the reading room.',
             'confirm_severity': 'on',
         })
         self.assertEqual(response.status_code, 200)
@@ -452,6 +532,7 @@ class ManualWorkflowViewTests(TestCase):
         self.assertFalse(WorkOrder.objects.exists())
         self.login(self.reporter)
         self.assertEqual(self.client.get(reverse('issues:admin_dashboard')).status_code, 403)
+
 
     def test_http_lifecycle_and_evidence_are_scoped(self):
         order = self.route_issue()
@@ -528,3 +609,36 @@ class ManualWorkflowViewTests(TestCase):
         self.login(self.other_manager)
         self.assertNotContains(self.client.get(reverse('issues:manager_dashboard')), order.reference)
         self.assertEqual(self.client.get(reverse('issues:workorder_detail', args=[order.pk])).status_code, 404)
+
+
+class DepartmentDeactivationAdminTests(TestCase):
+    def test_department_cannot_be_deactivated_with_active_work_orders(self):
+        reporter = get_user_model().objects.create_user(username='department-admin-reporter')
+        department = Department.objects.create(name='Active Department', description='Support')
+        issue = Issue.objects.create(
+            title='Broken item', description='An item is broken.', location='Room 1', created_by=reporter,
+        )
+        WorkOrder.objects.create(
+            issue=issue, department=department, task_description='Repair the item',
+            status=WorkOrder.Status.IN_PROGRESS,
+        )
+        form = DepartmentAdminForm(data={
+            'name': department.name, 'description': department.description, 'is_active': False,
+        }, instance=department)
+        self.assertFalse(form.is_valid())
+        self.assertIn('active work orders', str(form.errors))
+
+    def test_department_can_be_deactivated_after_work_is_complete(self):
+        reporter = get_user_model().objects.create_user(username='completed-department-reporter')
+        department = Department.objects.create(name='Completed Department', description='Support')
+        issue = Issue.objects.create(
+            title='Fixed item', description='An item was broken.', location='Room 2', created_by=reporter,
+        )
+        WorkOrder.objects.create(
+            issue=issue, department=department, task_description='Repair the item',
+            status=WorkOrder.Status.COMPLETED,
+        )
+        form = DepartmentAdminForm(data={
+            'name': department.name, 'description': department.description, 'is_active': False,
+        }, instance=department)
+        self.assertTrue(form.is_valid(), form.errors)

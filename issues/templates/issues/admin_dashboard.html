@@ -19,4 +19,19 @@
         {% endfor %}
     </div>
 </section>
+<section aria-labelledby="pending-requests-heading">
+    <h2 id="pending-requests-heading">Department requests ({{ pending_requests|length }})</h2>
+    <div class="issue-list">
+        {% for item in pending_requests %}<article class="issue-card">
+            <h3>{{ item.get_request_type_display }} · {{ item.issue.reference }} · {{ item.work_order.department.name }}</h3>
+            <p>Requested by {{ item.actor.get_username }}{% if item.requested_department %}; target {{ item.requested_department.name }}{% endif %}</p>
+            <p class="preserve-lines">{{ item.comment }}</p>
+            <a class="button-link" href="{% url 'issues:request_review' item.pk %}">Review request</a>
+        </article>{% empty %}<p class="card">There are no department requests waiting for review.</p>{% endfor %}
+    </div>
+</section>
+<section aria-labelledby="active-orders-heading">
+    <h2 id="active-orders-heading">Department work orders</h2>
+    <ul>{% for order in work_orders %}<li><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }} · {{ order.issue.reference }}</a> — {{ order.department.name }} · {{ order.get_status_display }}</li>{% empty %}<li>No work orders yet.</li>{% endfor %}</ul>
+</section>
 {% endblock %}
