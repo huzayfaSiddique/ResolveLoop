@@ -4,6 +4,7 @@ import mimetypes
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, F, OuterRef, Q, Subquery
@@ -28,9 +29,11 @@ from .forms import (
     SearchForm,
     SeverityReviewForm,
 )
-from .models import Issue, IssueUpdate, WorkOrder
+from .ai_utils import classify_departments
+from .models import Department, Issue, IssueUpdate, WorkOrder
 from .workflow import (
     acknowledge_order,
+    apply_ai_routing,
     assign_worker,
     complete_order,
     create_work_orders,
@@ -145,6 +148,17 @@ class IssueCreateView(LoginRequiredMixin, CreateView):
             self.object.save()
             form.save_m2m()
             log_event(self.object, self.request.user, 'issue_created')
+        if settings.RESOLVELOOP_AI_ENABLED:
+            classification_text = f'{self.object.title}\n\n{self.object.description}'
+            classifier_result = classify_departments(
+                classification_text,
+                Department.objects.filter(is_active=True).order_by('pk'),
+            )
+            apply_ai_routing(
+                self.object,
+                classifier_result,
+                automatic_enabled=settings.RESOLVELOOP_AUTO_ROUTE_ENABLED,
+            )
         return redirect(self.object.get_absolute_url())
 
 
@@ -459,7 +473,12 @@ def issue_route(request, pk):
         else:
             messages.success(request, f'{issue.reference} was routed for manual resolution.')
             return redirect('issues:issue_detail', pk=issue.pk)
-    return render(request, 'issues/routing_form.html', {'form': form, 'formset': formset, 'issue': issue})
+    return render(request, 'issues/routing_form.html', {
+        'form': form,
+        'formset': formset,
+        'issue': issue,
+        'classifier_result': issue.classifier_result,
+    })
 
 
 def _work_order_context(request, order, **overrides):

@@ -8,10 +8,21 @@
         {% for issue in pending_issues %}
             <article class="issue-card">
                 <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge">{{ issue.get_severity_display }}</span></div>
+                {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization’s emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
                 <h3><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h3>
                 <p>{{ issue.location }} · {{ issue.created_at|date:"M j, Y, P" }}</p>
                 {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
                 <p>{{ issue.description|truncatewords:32 }}</p>
+                {% if issue.classifier_result.scores %}
+                    <section class="card" aria-label="AI department suggestions">
+                        <h4>AI suggestions</h4>
+                        <p class="muted">Model scores are independent and are not calibrated confidence values.</p>
+                        <ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>
+                        {% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% endif %}
+                    </section>
+                {% elif issue.classifier_result.decision.message %}
+                    <p class="muted">AI routing: {{ issue.classifier_result.decision.message }}</p>
+                {% endif %}
                 <a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>
             </article>
         {% empty %}
