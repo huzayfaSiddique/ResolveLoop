@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Issues I joined{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">COMMUNITY IMPACT</p><h1>Issues I joined</h1><p class="lead">These are organization-visible reports where you said you were affected.</p></section>
+<form method="get" class="filter-form card">{{ search_form.as_p }}<button type="submit">Filter issues</button></form>
+<section class="issue-list">{% for issue in issues %}{% include 'issues/issue_card.html' with issue=issue %}{% empty %}<div class="card"><h2>No joined issues</h2><p>You have not joined any visible issues.</p></div>{% endfor %}</section>
+{% include 'partials/pagination.html' %}
+{% endblock %}

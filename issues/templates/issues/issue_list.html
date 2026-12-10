@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Community issues{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">COMMUNITY BOARD</p><h1>Organization-visible issues</h1><p class="lead">Browse shared reports. Private reports are visible only to their reporter and authorized staff.</p><a class="button-link" href="{% url 'issues:issue_create' %}">Report an issue</a></section>
+<form method="get" class="filter-form card">
+    <h2>Find an issue</h2>
+    {{ search_form.as_p }}
+    <div class="form-actions"><button type="submit">Search</button> <a href="{% url 'issues:issue_list' %}">Clear filters</a></div>
+</form>
+<section class="issue-list" aria-label="Issue results">
+    {% for issue in issues %}{% include 'issues/issue_card.html' with issue=issue %}{% empty %}<div class="card"><h2>No issues found</h2><p>Try another search or report a new issue.</p></div>{% endfor %}
+</section>
+{% include 'partials/pagination.html' %}
+{% endblock %}

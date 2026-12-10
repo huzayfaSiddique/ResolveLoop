@@ -28,4 +28,27 @@ h2 { margin-top: 0; }
 .note { color: var(--muted); font-size: .9rem; }
 .site-footer { padding: 1rem; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
 .messages:empty { display: none; }
+.page-heading { padding: 1.5rem 0; }
+.page-heading h1 { margin-bottom: .5rem; }
+.button-link, button { display: inline-block; padding: .65rem 1rem; border: 0; border-radius: 8px; background: var(--accent); color: white; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+button:hover, .button-link:hover { background: #3730a3; }
+.button-danger { background: #b42318; }
+.filter-form { max-width: none; margin: 1rem 0 1.5rem; }
+.filter-form p, .form-field { margin: .85rem 0; }
+.filter-form input, .filter-form select, .form-field input, .form-field textarea, .form-field select { display: block; width: 100%; max-width: 680px; padding: .6rem .7rem; border: 1px solid #b9c3d2; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
+.form-field input[type="checkbox"] { display: inline-block; width: auto; }
+.form-field small, .muted { color: var(--muted); }
+.form-field ul.errorlist, .errorlist { color: #b42318; }
+.form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.issue-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.issue-card { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.issue-card h2 { margin: .5rem 0; font-size: 1.25rem; }
+.issue-card-heading { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .85rem; }
+.status-badge { padding: .1rem .5rem; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.impact-count { color: var(--muted); font-size: .9rem; }
+.issue-detail { max-width: 850px; }
+.preserve-lines { white-space: pre-line; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; padding: 1.5rem 0; }
+.dashboard-links { display: flex; flex-wrap: wrap; gap: .75rem; }
+.dashboard-links a { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 7px; text-decoration: none; }
 @media (max-width: 700px) { .page-shell { grid-template-columns: 1fr; gap: .5rem; padding-top: 1rem; } .sidebar { padding: .25rem 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); } .sidebar p:not(.sidebar-label), .sidebar a { display: none; } .topbar { padding-inline: 1rem; } }

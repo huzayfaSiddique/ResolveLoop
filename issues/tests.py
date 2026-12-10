@@ -1,13 +1,18 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 
 from accounts.models import UserProfile
-from accounts.permissions import MANAGER, REPORTER, WORKER
-from accounts.permissions import ensure_role_groups
-from .models import Category, Department, Issue, WorkOrder
+from accounts.permissions import MANAGER, REPORTER, WORKER, ensure_role_groups
+from .forms import MAX_UPLOAD_BYTES
+from .models import Category, Department, Issue, IssueUpdate, WorkOrder
 from .access import accessible_issues, accessible_orders, visible_issues
 
 
@@ -95,8 +100,236 @@ class ObjectScopeTests(TestCase):
 
     def test_manager_scope_follows_department_orders(self):
         self.assertQuerySetEqual(accessible_orders(self.manager_a), [self.order_a])
-        self.assertQuerySetEqual(accessible_issues(self.manager_a), [self.private])
+        self.assertQuerySetEqual(accessible_issues(self.manager_a), [self.private, self.public], ordered=False)
 
     def test_worker_scope_follows_assigned_orders(self):
         self.assertQuerySetEqual(accessible_orders(self.worker_a), [self.order_a])
-        self.assertQuerySetEqual(accessible_issues(self.worker_a), [self.private])
+        self.assertQuerySetEqual(accessible_issues(self.worker_a), [self.private, self.public], ordered=False)
+
+    def test_cancelled_orders_do_not_grant_operational_access(self):
+        self.order_a.status = WorkOrder.Status.CANCELLED
+        self.order_a.save(update_fields=['status'])
+
+        self.assertQuerySetEqual(accessible_orders(self.worker_a), [])
+        self.assertQuerySetEqual(accessible_issues(self.worker_a), [self.public])
+        self.assertQuerySetEqual(accessible_orders(self.manager_a), [])
+        self.assertQuerySetEqual(accessible_issues(self.manager_a), [self.public])
+
+
+class ReporterPortalTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.reporter = User.objects.create_user(username='reporter-one', password='valid-password-123')
+        self.other = User.objects.create_user(username='reporter-two', password='valid-password-123')
+        self.client.force_login(self.reporter)
+
+    def issue_data(self, **overrides):
+        data = {
+            'title': 'Computer will not start',
+            'description': 'The computer in Lab 3 does not start after the power button is pressed.',
+            'location': 'Lab 3',
+            'asset_identifier': 'Computer 12',
+            'severity': Issue.Severity.MEDIUM,
+            'is_visible': 'on',
+        }
+        data.update(overrides)
+        return data
+
+    def create_issue(self, **overrides):
+        values = {
+            'title': 'Shared computer issue',
+            'description': 'Details for the shared report.',
+            'location': 'Lab 3',
+            'created_by': self.reporter,
+        }
+        values.update(overrides)
+        return Issue.objects.create(**values)
+
+    def image_upload(self, name='photo.png', image_format='PNG'):
+        from PIL import Image
+        content = BytesIO()
+        Image.new('RGB', (12, 8), 'blue').save(content, format=image_format)
+        return SimpleUploadedFile(name, content.getvalue(), content_type='image/png')
+
+    def test_create_ignores_injected_owner_and_workflow_fields(self):
+        data = self.issue_data(
+            created_by=self.other.pk, status=Issue.Status.CLOSED,
+            routing_method=Issue.RoutingMethod.AI_DIRECT, severity_confirmed='on',
+        )
+        response = self.client.post(reverse('issues:issue_create'), data)
+        issue = Issue.objects.get()
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[issue.pk]))
+        issue.refresh_from_db()
+        self.assertEqual(issue.created_by, self.reporter)
+        self.assertEqual(issue.status, Issue.Status.PENDING_REVIEW)
+        self.assertEqual(issue.routing_method, Issue.RoutingMethod.MANUAL_REVIEW)
+        self.assertFalse(issue.severity_confirmed)
+        self.assertEqual(issue.updates.filter(action='issue_created').count(), 1)
+
+    def test_whitespace_required_fields_are_rejected(self):
+        response = self.client.post(reverse('issues:issue_create'), self.issue_data(title='   '))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Issue.objects.exists())
+        self.assertContains(response, 'Enter a short summary')
+
+    def test_photo_and_pdf_are_validated_and_private_evidence_is_protected(self):
+        temp_media = TemporaryDirectory()
+        self.addCleanup(temp_media.cleanup)
+        with override_settings(MEDIA_ROOT=temp_media.name):
+            pdf = SimpleUploadedFile('evidence.pdf', b'%PDF-1.7\nexample', content_type='application/pdf')
+            response = self.client.post(
+                reverse('issues:issue_create'), self.issue_data(photo=self.image_upload(), attachment=pdf),
+            )
+            issue = Issue.objects.get()
+            self.assertRedirects(response, reverse('issues:issue_detail', args=[issue.pk]))
+            self.assertTrue(issue.photo.name.startswith('issues/photos/'))
+            self.assertTrue(issue.attachment.name.startswith('issues/attachments/'))
+            image_response = self.client.get(reverse('issues:evidence', args=['issue_photo', issue.pk]))
+            self.assertEqual(image_response.status_code, 200)
+            self.assertIn('inline', image_response['Content-Disposition'])
+            pdf_response = self.client.get(reverse('issues:evidence', args=['issue_attachment', issue.pk]))
+            self.assertEqual(pdf_response.status_code, 200)
+            self.assertIn('attachment', pdf_response['Content-Disposition'])
+            self.assertEqual(b''.join(pdf_response.streaming_content), b'%PDF-1.7\nexample')
+            self.client.force_login(self.other)
+            public_photo = self.client.get(reverse('issues:evidence', args=['issue_photo', issue.pk]))
+            self.assertEqual(public_photo.status_code, 200)
+
+    def test_bad_image_pdf_and_oversized_uploads_are_rejected(self):
+        response = self.client.post(
+            reverse('issues:issue_create'), self.issue_data(photo=SimpleUploadedFile('fake.png', b'not an image')),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Issue.objects.exists())
+        response = self.client.post(
+            reverse('issues:issue_create'), self.issue_data(attachment=SimpleUploadedFile('bad.pdf', b'not pdf')),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Issue.objects.exists())
+        large = SimpleUploadedFile('large.png', b'x' * (MAX_UPLOAD_BYTES + 1))
+        response = self.client.post(reverse('issues:issue_create'), self.issue_data(photo=large))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Issue.objects.exists())
+
+    def test_another_reporter_cannot_see_private_issue_or_evidence(self):
+        issue = self.create_issue()
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(reverse('issues:issue_detail', args=[issue.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('issues:evidence', args=['issue_photo', issue.pk])).status_code, 404)
+
+    def test_community_list_shows_visible_but_not_private_issues(self):
+        private = self.create_issue(title='Private title')
+        public = self.create_issue(title='Visible title', is_visible=True)
+        response = self.client.get(reverse('issues:issue_list'))
+        self.assertContains(response, public.title)
+        self.assertNotContains(response, private.title)
+
+    def test_impact_count_counts_reporter_once_and_avoids_per_card_count_queries(self):
+        issue = self.create_issue(is_visible=True)
+        issue.affected_users.add(self.reporter, self.other)
+
+        response = self.client.get(reverse('issues:issue_list'))
+
+        with self.assertNumQueries(0):
+            impact_count = response.context['issues'][0].impact_count
+        self.assertEqual(impact_count, 2)
+        self.assertEqual(len(response.context['issues']), 1)
+
+    def test_visible_issue_search_and_pagination_keep_filters(self):
+        for index in range(12):
+            self.create_issue(title=f'Printer {index}', is_visible=True)
+        response = self.client.get(reverse('issues:issue_list'), {'q': 'Printer', 'page': 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['issues']), 2)
+        self.assertContains(response, 'q=Printer&amp;page=1')
+
+    def test_votes_are_idempotent_owner_blocked_and_rejected_after_close(self):
+        issue = self.create_issue(is_visible=True)
+        vote_url = reverse('issues:issue_vote', args=[issue.pk])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 302)
+        self.client.post(vote_url, {'action': 'join'})
+        issue.refresh_from_db()
+        self.assertEqual(issue.affected_users.count(), 1)
+        self.assertEqual(issue.updates.filter(action='vote_joined').count(), 1)
+        self.assertEqual(self.client.post(vote_url, {'action': 'unjoin'}).status_code, 302)
+        self.client.post(vote_url, {'action': 'unjoin'})
+        issue.refresh_from_db()
+        self.assertEqual(issue.affected_users.count(), 0)
+        self.client.force_login(self.reporter)
+        self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 403)
+        issue.status = Issue.Status.CLOSED
+        issue.save()
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(vote_url, {'action': 'join'}).status_code, 403)
+
+    def test_vote_endpoint_requires_post_and_csrf(self):
+        issue = self.create_issue(is_visible=True)
+        url = reverse('issues:issue_vote', args=[issue.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        csrf_client = self.client_class(enforce_csrf_checks=True)
+        csrf_client.force_login(self.other)
+        self.assertEqual(csrf_client.post(url, {'action': 'join'}).status_code, 403)
+
+    def test_owner_can_edit_only_before_routing(self):
+        issue = self.create_issue()
+        edit_url = reverse('issues:issue_edit', args=[issue.pk])
+        response = self.client.post(edit_url, self.issue_data(title='Updated title'))
+        self.assertRedirects(response, reverse('issues:issue_detail', args=[issue.pk]))
+        issue.refresh_from_db()
+        self.assertEqual(issue.title, 'Updated title')
+        self.assertEqual(issue.updates.filter(action='issue_edited').count(), 1)
+        issue.status = Issue.Status.OPEN
+        issue.save()
+        self.assertEqual(self.client.get(edit_url).status_code, 404)
+
+    def test_owner_cannot_change_visibility_after_votes_exist(self):
+        issue = self.create_issue(is_visible=True)
+        issue.affected_users.add(self.other)
+        response = self.client.post(
+            reverse('issues:issue_edit', args=[issue.pk]), self.issue_data(is_visible=''),
+        )
+        self.assertEqual(response.status_code, 200)
+        issue.refresh_from_db()
+        self.assertTrue(issue.is_visible)
+        self.assertContains(response, 'Visibility cannot be changed after members have voted.')
+
+    def test_owner_cannot_edit_while_a_department_request_is_pending(self):
+        issue = self.create_issue()
+        IssueUpdate.objects.create(
+            issue=issue,
+            actor=self.other,
+            action='department_request',
+            request_type=IssueUpdate.RequestType.CAPACITY,
+            request_state=IssueUpdate.RequestState.PENDING,
+        )
+        edit_url = reverse('issues:issue_edit', args=[issue.pk])
+
+        self.assertEqual(self.client.get(edit_url).status_code, 404)
+        response = self.client.post(edit_url, self.issue_data(title='Should not save'))
+        self.assertEqual(response.status_code, 404)
+        issue.refresh_from_db()
+        self.assertEqual(issue.title, 'Shared computer issue')
+
+    def test_my_reports_and_affected_list_are_user_scoped(self):
+        owned = self.create_issue(title='My private report')
+        joined = self.create_issue(title='Shared incident', is_visible=True)
+        joined.affected_users.add(self.reporter)
+        self.client.force_login(self.other)
+        my_response = self.client.get(reverse('issues:my_reports'))
+        affected_response = self.client.get(reverse('issues:affected_issues'))
+        self.assertNotContains(my_response, owned.title)
+        self.assertNotContains(affected_response, joined.title)
+
+    def test_delete_requires_admin_and_confirmation_post(self):
+        issue = self.create_issue()
+        delete_url = reverse('issues:issue_delete', args=[issue.pk])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(delete_url).status_code, 403)
+        admin_user = get_user_model().objects.create_superuser(username='admin', password='valid-password-123')
+        self.client.force_login(admin_user)
+        self.assertEqual(self.client.get(delete_url).status_code, 200)
+        self.assertTrue(Issue.objects.filter(pk=issue.pk).exists())
+        response = self.client.post(delete_url)
+        self.assertRedirects(response, reverse('issues:my_reports'))
+        self.assertFalse(Issue.objects.filter(pk=issue.pk).exists())

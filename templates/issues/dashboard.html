@@ -4,6 +4,12 @@
 <section class="hero"><p class="eyebrow">ACCOUNT</p><h1>Your ResolveLoop dashboard</h1></section>
 <section class="card">
     {% if role %}<h2>{{ role }}</h2><p>Welcome, {{ user.get_username }}.</p>{% else %}<h2>Account needs review</h2><p>An administrator must check your role and department setup.</p>{% endif %}
-    <p>Issue and work management tools will appear here as those project phases are implemented.</p>
+    <nav class="dashboard-links" aria-label="Issue tools">
+        <a href="{% url 'issues:issue_list' %}">Community board</a>
+        <a href="{% url 'issues:issue_create' %}">Report an issue</a>
+        <a href="{% url 'issues:my_reports' %}">My reports</a>
+        <a href="{% url 'issues:affected_issues' %}">Issues I joined</a>
+    </nav>
+    <p>Issue routing and department work tools are added in later phases.</p>
 </section>
 {% endblock %}

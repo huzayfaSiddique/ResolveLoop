@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Confirm report deletion{% endblock %}
+{% block content %}
+<section class="card"><h1>Delete {{ object.reference }}?</h1><p>This report has no votes, work orders, pending requests, or operational activity. Deletion is reserved for eligible test records.</p><form method="post">{% csrf_token %}<button class="button-danger" type="submit">Delete report</button> <a href="{% url 'issues:issue_detail' object.pk %}">Cancel</a></form></section>
+{% endblock %}
