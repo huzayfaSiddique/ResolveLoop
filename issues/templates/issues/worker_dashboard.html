@@ -3,15 +3,15 @@
 {% block content %}
 <header class="page-heading"><p class="eyebrow">WORKER</p><h1>My assigned work</h1><p class="lead">Start an assigned task, record the result, and leave final verification to the reporter.</p></header>
 <section class="work-order-section"><h2>Ready to start ({{ assigned_orders|length }})</h2>
-    {% for order in assigned_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.department.name }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p></article>
+    {% for order in assigned_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.department.name }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No assigned work is waiting to start.</p>{% endfor %}
 </section>
 <section class="work-order-section"><h2>In progress ({{ in_progress_orders|length }})</h2>
-    {% for order in in_progress_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p></article>
+    {% for order in in_progress_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No task is currently in progress.</p>{% endfor %}
 </section>
 <section class="work-order-section"><h2>Completed ({{ completed_orders|length }})</h2>
-    {% for order in completed_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p></article>
+    {% for order in completed_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No completed tasks yet.</p>{% endfor %}
 </section>
 {% endblock %}

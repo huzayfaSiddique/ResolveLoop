@@ -8,7 +8,7 @@ from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
 from accounts.permissions import MANAGER, REPORTER, WORKER
-from .models import Category, Department, Issue, WorkOrder
+from .models import Category, Department, Issue, IssueUpdate, WorkOrder
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 PHOTO_EXTENSIONS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG'}
@@ -131,18 +131,14 @@ class SearchForm(forms.Form):
         self.fields['category'].empty_label = 'Any category'
 
 
-class RoutingForm(forms.Form):
+class DepartmentTaskForm(forms.Form):
     department = forms.ModelChoiceField(
         queryset=Department.objects.filter(is_active=True),
-        help_text='Choose the department responsible for this issue.',
+        help_text='Choose the department responsible for this work.',
     )
     task_description = forms.CharField(
         label='Work to be done',
         widget=forms.Textarea(attrs={'rows': 4}),
-    )
-    confirm_severity = forms.BooleanField(
-        label='I reviewed and confirmed the reported severity',
-        required=True,
     )
 
     def clean_department(self):
@@ -162,6 +158,104 @@ class RoutingForm(forms.Form):
         if not description:
             raise ValidationError('Describe the work for the department.')
         return description
+
+
+class BaseDepartmentTaskFormSet(forms.BaseFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        seen = set()
+        for form in self.forms:
+            if not form.cleaned_data or form.cleaned_data.get('DELETE'):
+                continue
+            pair = (form.cleaned_data['department'].pk, form.cleaned_data['task_description'])
+            if pair in seen:
+                raise ValidationError('Remove duplicate department and work-description rows.')
+            seen.add(pair)
+
+
+DepartmentTaskFormSet = forms.formset_factory(
+    DepartmentTaskForm,
+    formset=BaseDepartmentTaskFormSet,
+    extra=10,
+    min_num=1,
+    max_num=10,
+    validate_min=True,
+    validate_max=True,
+    can_delete=True,
+)
+
+
+class RoutingForm(forms.Form):
+    confirm_severity = forms.BooleanField(
+        label='I reviewed and confirmed the reported severity',
+        required=True,
+    )
+
+
+class DepartmentRequestForm(forms.Form):
+    request_type = forms.ChoiceField(choices=[])
+    target_department = forms.ModelChoiceField(
+        queryset=Department.objects.none(), required=False,
+    )
+    reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 3}))
+
+    def __init__(self, *args, order, **kwargs):
+        self.order = order
+        super().__init__(*args, **kwargs)
+        self.fields['request_type'].choices = IssueUpdate.RequestType.choices
+        self.fields['target_department'].queryset = Department.objects.filter(is_active=True)
+
+    def clean_reason(self):
+        reason = self.cleaned_data['reason'].strip()
+        if not reason:
+            raise ValidationError('Explain why this department request is needed.')
+        return reason
+
+    def clean(self):
+        cleaned = super().clean()
+        kind = cleaned.get('request_type')
+        target = cleaned.get('target_department')
+        if kind == IssueUpdate.RequestType.CAPACITY and target:
+            self.add_error('target_department', 'Capacity requests do not use a target department.')
+        elif kind in {IssueUpdate.RequestType.TRANSFER, IssueUpdate.RequestType.COLLABORATION} and not target:
+            self.add_error('target_department', 'Choose a target department.')
+        elif target and not Department.objects.filter(
+            pk=target.pk, is_active=True,
+            profiles__user__is_active=True,
+            profiles__user__groups__name=MANAGER,
+        ).distinct().exists():
+            self.add_error('target_department', 'Choose a department with an active Department Manager.')
+        return cleaned
+
+
+class RequestDecisionForm(forms.Form):
+    approved = forms.TypedChoiceField(
+        choices=((True, 'Approve'), (False, 'Reject')),
+        coerce=lambda value: value == 'True',
+        widget=forms.RadioSelect,
+    )
+    reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 3}))
+    task_description = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 3}))
+
+    def __init__(self, *args, request_update, **kwargs):
+        self.request_update = request_update
+        super().__init__(*args, **kwargs)
+        if request_update.request_type in {IssueUpdate.RequestType.TRANSFER, IssueUpdate.RequestType.COLLABORATION}:
+            self.fields['task_description'].required = request_update.request_type == IssueUpdate.RequestType.COLLABORATION
+            self.fields['task_description'].label = 'New collaboration work' if self.fields['task_description'].required else 'Replacement work description (optional)'
+        else:
+            self.fields.pop('task_description')
+
+    def clean_reason(self):
+        reason = self.cleaned_data['reason'].strip()
+        if not reason:
+            raise ValidationError('Enter the review decision reason.')
+        return reason
+
+    def clean_task_description(self):
+        return self.cleaned_data.get('task_description', '').strip()
 
 
 class SeverityReviewForm(forms.Form):

@@ -5,6 +5,11 @@
 <article class="card"><h2>{{ issue.title }}</h2><p>{{ issue.location }} · {{ issue.get_severity_display }}{% if issue.category %} · {{ issue.category.name }}{% endif %}</p><p class="preserve-lines">{{ issue.description }}</p>
     {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">Review attached photo</a></p>{% endif %}
     {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Review attached PDF</a></p>{% endif %}
-    <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}<div class="form-actions"><button type="submit">Create department work order</button><a href="{% url 'issues:admin_dashboard' %}">Cancel</a></div></form>
+    <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}
+        <h3>Required department work (1–10)</h3>
+        {{ formset.management_form }}
+        {% for route_form in formset %}<fieldset class="card"><legend>Work order {{ forloop.counter }}</legend>{{ route_form.as_p }}</fieldset>{% endfor %}
+        {% if formset.non_form_errors %}<div class="error-note">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="form-actions"><button type="submit">Create department work orders</button><a href="{% url 'issues:admin_dashboard' %}">Cancel</a></div></form>
 </article>
 {% endblock %}

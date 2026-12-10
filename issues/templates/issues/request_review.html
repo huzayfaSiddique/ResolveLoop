@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Review department request{% endblock %}
+{% block content %}
+<header class="page-heading"><p class="eyebrow">SUPER ADMIN · DEPARTMENT REQUEST</p><h1>{{ request_update.get_request_type_display }} for {{ request_update.issue.reference }}</h1></header>
+<article class="card">
+    <h2>{{ request_update.work_order.reference }} · {{ request_update.work_order.department.name }}</h2>
+    <p>Requested by {{ request_update.actor.get_username }}{% if request_update.requested_department %}; target {{ request_update.requested_department.name }}{% endif %}</p>
+    <p class="preserve-lines">{{ request_update.comment }}</p>
+    <p>Current work: {{ request_update.work_order.task_description }}</p>
+    <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}<button type="submit">Save review</button></form>
+</article>
+{% endblock %}

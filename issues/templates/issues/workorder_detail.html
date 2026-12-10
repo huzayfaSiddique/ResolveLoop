@@ -20,6 +20,9 @@
 {% if can_assign %}<section class="card"><h2>Assign or reassign a worker</h2><form method="post" action="{% url 'issues:workorder_assign' order.pk %}" class="workflow-form">{% csrf_token %}{{ assignment_form.as_p }}<button type="submit">Save assignment</button></form></section>{% endif %}
 {% if can_start %}<form method="post" action="{% url 'issues:workorder_start' order.pk %}" class="card">{% csrf_token %}<button type="submit">Start work</button></form>{% endif %}
 {% if can_complete %}<section class="card"><h2>Record completed work</h2><form method="post" enctype="multipart/form-data" action="{% url 'issues:workorder_complete' order.pk %}" class="workflow-form">{% csrf_token %}{{ completion_form.as_p }}<button type="submit">Submit completion</button></form></section>{% endif %}
+{% if role == 'Department Manager' and request_form %}<section class="card"><h2>Request department coordination</h2><form method="post" action="{% url 'issues:workorder_request' order.pk %}" class="workflow-form">{% csrf_token %}{{ request_form.as_p }}<button type="submit">Submit request for review</button></form>
+    {% for item in pending_department_requests %}<article><h3>{{ item.get_request_type_display }} request pending</h3><p>{{ item.comment }}</p>{% if item.requested_department %}<p>Requested department: {{ item.requested_department.name }}</p>{% endif %}</article>{% endfor %}
+</section>{% endif %}
 {% if action_error %}<p class="error-note">{{ action_error }}</p>{% endif %}
 <p><a href="{% if role == 'Super Admin' %}{% url 'issues:admin_dashboard' %}{% elif role == 'Department Manager' %}{% url 'issues:manager_dashboard' %}{% elif role == 'Worker' %}{% url 'issues:worker_dashboard' %}{% else %}{% url 'issues:issue_detail' order.issue.pk %}{% endif %}">Back to dashboard</a></p>
 {% endblock %}

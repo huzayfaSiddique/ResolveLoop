@@ -27,6 +27,8 @@ urlpatterns = [
     path('work-orders/<int:pk>/assign/', views.workorder_assign, name='workorder_assign'),
     path('work-orders/<int:pk>/start/', views.workorder_start, name='workorder_start'),
     path('work-orders/<int:pk>/complete/', views.workorder_complete, name='workorder_complete'),
+    path('work-orders/<int:pk>/request/', views.workorder_request, name='workorder_request'),
+    path('requests/<int:pk>/review/', views.request_review, name='request_review'),
     path('issues/<int:pk>/', views.IssueDetailView.as_view(), name='issue_detail'),
     path('evidence/<str:kind>/<int:pk>/', views.evidence, name='evidence'),
 ]

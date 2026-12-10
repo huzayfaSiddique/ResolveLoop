@@ -18,9 +18,12 @@ from .access import accessible_issues, accessible_orders, can_view_evidence, vis
 from .forms import (
     AssignmentForm,
     CompletionForm,
+    DepartmentRequestForm,
+    DepartmentTaskFormSet,
     IssueForm,
     ReporterVerificationForm,
     ReworkForm,
+    RequestDecisionForm,
     RoutingForm,
     SearchForm,
     SeverityReviewForm,
@@ -33,6 +36,8 @@ from .workflow import (
     create_work_orders,
     log_event,
     plan_rework,
+    request_department_change,
+    review_department_request,
     start_order,
     verify_issue,
 )
@@ -178,12 +183,31 @@ class IssueDetailView(LoginRequiredMixin, DetailView):
             .select_related('department')
             if context['is_owner'] else WorkOrder.objects.none()
         )
+        role_can_see_progress = context['is_owner'] or role in {'Super Admin', MANAGER, WORKER}
+        required_orders = self.object.work_orders.exclude(status=WorkOrder.Status.CANCELLED)
+        context['required_order_count'] = required_orders.count()
+        context['completed_order_count'] = required_orders.filter(status=WorkOrder.Status.COMPLETED).count()
+        context['can_view_order_progress'] = role_can_see_progress
+        if role == 'Super Admin':
+            context['visible_work_orders'] = self.object.work_orders.select_related('department', 'assigned_to')
+        elif context['is_owner']:
+            context['visible_work_orders'] = required_orders.select_related('department')
+        elif role == MANAGER:
+            context['visible_work_orders'] = required_orders.filter(
+                department_id=getattr(getattr(self.request.user, 'userprofile', None), 'department_id', None)
+            ).select_related('department', 'assigned_to')
+        elif role == WORKER:
+            context['visible_work_orders'] = required_orders.filter(assigned_to=self.request.user).select_related('department')
+        else:
+            context['visible_work_orders'] = WorkOrder.objects.none()
         context['can_verify'] = (
             context['is_owner'] and self.object.status == Issue.Status.AWAITING_VERIFICATION
         )
+        parent_order_count = required_orders.count()
         context['can_plan_rework'] = (
             role in {'Super Admin', MANAGER}
             and self.object.status == Issue.Status.REOPENED
+            and (parent_order_count <= 1 or role == 'Super Admin')
             and accessible_orders(self.request.user).filter(
                 issue=self.object,
                 status=WorkOrder.Status.COMPLETED,
@@ -349,7 +373,17 @@ def admin_dashboard(request):
     pending_issues = Issue.objects.filter(
         status=Issue.Status.PENDING_REVIEW,
     ).select_related('created_by', 'category').order_by('created_at', 'pk')
-    return render(request, 'issues/admin_dashboard.html', {'pending_issues': pending_issues})
+    pending_requests = IssueUpdate.objects.filter(
+        request_state=IssueUpdate.RequestState.PENDING,
+    ).select_related('issue', 'work_order', 'work_order__department', 'actor').order_by('created_at', 'pk')
+    orders = WorkOrder.objects.all().select_related(
+        'issue', 'department', 'assigned_to',
+    ).order_by('-routed_at', 'pk')
+    return render(request, 'issues/admin_dashboard.html', {
+        'pending_issues': pending_issues,
+        'pending_requests': pending_requests,
+        'work_orders': orders,
+    })
 
 
 @login_required
@@ -358,12 +392,21 @@ def manager_dashboard(request):
         return render(request, '403.html', status=403)
     orders = accessible_orders(request.user).select_related(
         'issue', 'issue__created_by', 'issue__category', 'department', 'assigned_to',
+    ).annotate(
+        required_order_count=Count('issue__work_orders', filter=~Q(issue__work_orders__status=WorkOrder.Status.CANCELLED), distinct=True),
+        completed_order_count=Count('issue__work_orders', filter=Q(issue__work_orders__status=WorkOrder.Status.COMPLETED), distinct=True),
     )
+    pending_requests = IssueUpdate.objects.filter(
+        request_state=IssueUpdate.RequestState.PENDING,
+        work_order__department=request.user.userprofile.department,
+        work_order__status__in=[WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.COMPLETED],
+    ).select_related('issue', 'work_order').order_by('created_at', 'pk')
     return render(request, 'issues/manager_dashboard.html', {
         'pending_orders': orders.filter(status=WorkOrder.Status.PENDING_ASSIGNMENT),
         'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
         'in_progress_orders': orders.filter(status=WorkOrder.Status.IN_PROGRESS),
         'completed_orders': orders.filter(status=WorkOrder.Status.COMPLETED),
+        'pending_requests': pending_requests,
     })
 
 
@@ -373,6 +416,9 @@ def worker_dashboard(request):
         return render(request, '403.html', status=403)
     orders = accessible_orders(request.user).filter(assigned_to=request.user).select_related(
         'issue', 'issue__created_by', 'department',
+    ).annotate(
+        required_order_count=Count('issue__work_orders', filter=~Q(issue__work_orders__status=WorkOrder.Status.CANCELLED), distinct=True),
+        completed_order_count=Count('issue__work_orders', filter=Q(issue__work_orders__status=WorkOrder.Status.COMPLETED), distinct=True),
     )
     return render(request, 'issues/worker_dashboard.html', {
         'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
@@ -390,13 +436,19 @@ def issue_route(request, pk):
         pk=pk,
     )
     form = RoutingForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
+    formset = DepartmentTaskFormSet(request.POST or None, prefix='departments')
+    if request.method == 'POST' and form.is_valid() and formset.is_valid():
+        specs = [
+            (item['department'], item['task_description'])
+            for item in formset.cleaned_data
+            if item and not item.get('DELETE')
+        ]
         try:
             with transaction.atomic():
                 create_work_orders(
                     request.user,
                     issue,
-                    [(form.cleaned_data['department'], form.cleaned_data['task_description'])],
+                    specs,
                     routing_method=Issue.RoutingMethod.MANUAL,
                 )
                 issue.refresh_from_db()
@@ -407,7 +459,7 @@ def issue_route(request, pk):
         else:
             messages.success(request, f'{issue.reference} was routed for manual resolution.')
             return redirect('issues:issue_detail', pk=issue.pk)
-    return render(request, 'issues/routing_form.html', {'form': form, 'issue': issue})
+    return render(request, 'issues/routing_form.html', {'form': form, 'formset': formset, 'issue': issue})
 
 
 def _work_order_context(request, order, **overrides):
@@ -437,6 +489,12 @@ def _work_order_context(request, order, **overrides):
         context['severity_form'] = SeverityReviewForm(issue=order.issue)
         if context['can_assign']:
             context['assignment_form'] = AssignmentForm(order=order)
+        if order.status != WorkOrder.Status.CANCELLED:
+            context['request_form'] = DepartmentRequestForm(order=order)
+            context['pending_department_requests'] = IssueUpdate.objects.filter(
+                work_order=order,
+                request_state=IssueUpdate.RequestState.PENDING,
+            ).select_related('requested_department', 'actor')
     if context['can_complete']:
         context['completion_form'] = CompletionForm(instance=order)
     context.update(overrides)
@@ -452,6 +510,51 @@ def workorder_detail(request, pk):
         pk=pk,
     )
     return render(request, 'issues/workorder_detail.html', _work_order_context(request, order))
+
+
+@login_required
+@require_POST
+def workorder_request(request, pk):
+    if role_of(request.user) != MANAGER:
+        return render(request, '403.html', status=403)
+    order = _get_scoped_work_order(request, pk)
+    form = DepartmentRequestForm(request.POST, order=order)
+    if form.is_valid():
+        try:
+            request_department_change(
+                request.user, order, form.cleaned_data['request_type'],
+                form.cleaned_data['reason'], form.cleaned_data.get('target_department'),
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, 'Your department request was submitted for review.')
+            return redirect('issues:workorder_detail', pk=order.pk)
+    return _render_work_order_error(request, order, request_form=form)
+
+
+@login_required
+def request_review(request, pk):
+    if role_of(request.user) != 'Super Admin':
+        return render(request, '403.html', status=403)
+    update = get_object_or_404(
+        IssueUpdate.objects.select_related('issue', 'work_order', 'work_order__department', 'requested_department', 'actor'),
+        pk=pk,
+        request_state=IssueUpdate.RequestState.PENDING,
+    )
+    form = RequestDecisionForm(request.POST or None, request_update=update)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            review_department_request(
+                request.user, update, form.cleaned_data['approved'], form.cleaned_data['reason'],
+                task_description=form.cleaned_data.get('task_description', ''),
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, 'The department request was reviewed.')
+            return redirect('issues:admin_dashboard')
+    return render(request, 'issues/request_review.html', {'form': form, 'request_update': update})
 
 
 def _get_scoped_work_order(request, pk):
@@ -597,6 +700,9 @@ def issue_rework(request, pk):
         issue=issue,
         status=WorkOrder.Status.COMPLETED,
     )
+    total_required_orders = issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED).count()
+    if total_required_orders > 1 and role != 'Super Admin':
+        return render(request, '403.html', status=403)
     if not eligible_orders.exists():
         raise Http404
     form = ReworkForm(
