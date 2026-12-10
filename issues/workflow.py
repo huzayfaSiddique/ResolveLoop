@@ -1,14 +1,531 @@
-from .models import IssueUpdate
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.permissions import MANAGER, REPORTER, WORKER, role_of
+from .models import Department, Issue, IssueUpdate, WorkOrder
 
 
-def log_event(issue, actor, action, work_order=None, comment=''):
-    """Append one audit event for a completed explicit workflow action."""
+def log_event(
+    issue,
+    actor,
+    action,
+    work_order=None,
+    comment='',
+    *,
+    previous_status=None,
+    new_status=None,
+    evidence=None,
+):
+    """Append one audit event for a completed workflow action."""
     return IssueUpdate.objects.create(
         issue=issue,
         work_order=work_order,
         actor=actor,
         action=action,
         comment=comment,
-        previous_status=issue.status,
-        new_status=issue.status,
+        previous_status=issue.status if previous_status is None else previous_status,
+        new_status=issue.status if new_status is None else new_status,
+        evidence=evidence,
     )
+
+
+def _role_required(actor, expected_role):
+    if role_of(actor) != expected_role:
+        raise PermissionDenied('You are not allowed to perform this workflow action.')
+
+
+def _locked_issue(issue):
+    issue_id = issue.pk if isinstance(issue, Issue) else issue
+    try:
+        return Issue.objects.select_for_update().get(pk=issue_id)
+    except Issue.DoesNotExist as error:
+        raise ValidationError('This issue no longer exists.') from error
+
+
+def _locked_order(order):
+    order_id = order.pk if isinstance(order, WorkOrder) else order
+    try:
+        return WorkOrder.objects.select_for_update().select_related('issue', 'department').get(pk=order_id)
+    except WorkOrder.DoesNotExist as error:
+        raise ValidationError('This work order no longer exists.') from error
+
+
+def _copy_fields(source, destination, field_names):
+    """Keep a caller's model instance in sync with the transaction's fresh row."""
+    if isinstance(destination, Issue):
+        for field_name in field_names:
+            setattr(source, field_name, getattr(destination, field_name))
+
+
+def _ensure_issue_open(issue):
+    if issue.status == Issue.Status.CLOSED:
+        raise ValidationError('Closed issues cannot be changed.')
+    if issue.status in {
+        Issue.Status.PENDING_REVIEW,
+        Issue.Status.AWAITING_VERIFICATION,
+        Issue.Status.REOPENED,
+    }:
+        raise ValidationError('This issue is not accepting work in its current state.')
+
+
+def _manager_owns_order(actor, order):
+    _role_required(actor, MANAGER)
+    if actor.userprofile.department_id != order.department_id:
+        raise PermissionDenied('This work order belongs to another department.')
+
+
+def _worker_owns_order(actor, order):
+    _role_required(actor, WORKER)
+    if order.assigned_to_id != actor.pk:
+        raise PermissionDenied('This work order is not assigned to you.')
+
+
+def _active_manager_exists(department):
+    profiles = department.profiles.filter(
+        user__is_active=True,
+        user__groups__name=MANAGER,
+    ).select_related('user', 'department').distinct()
+    for profile in profiles:
+        profile.user.userprofile = profile
+        if role_of(profile.user) == MANAGER:
+            return True
+    return False
+
+
+@transaction.atomic
+def create_work_orders(actor, issue, specs, routing_method='manual'):
+    """Route one pending report to one active department for Phase 05."""
+    _role_required(actor, 'Super Admin')
+    if routing_method != Issue.RoutingMethod.MANUAL:
+        raise ValidationError('Phase 05 supports manual routing only.')
+
+    current_issue = _locked_issue(issue)
+    if current_issue.status != Issue.Status.PENDING_REVIEW:
+        raise ValidationError('Only a pending report can be routed.')
+    if current_issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED).exists():
+        raise ValidationError('This report already has an active work order.')
+
+    try:
+        validated_specs = list(specs)
+    except TypeError as error:
+        raise ValidationError('Provide one department and task description.') from error
+    if len(validated_specs) != 1:
+        raise ValidationError('Phase 05 routes a report to one department at a time.')
+
+    department, task_description = validated_specs[0]
+    task_description = task_description.strip() if isinstance(task_description, str) else ''
+    if not isinstance(department, Department) or not department.pk or not department.is_active:
+        raise ValidationError('Choose an active department.')
+    if not task_description:
+        raise ValidationError('A work order needs a task description.')
+    if not _active_manager_exists(department):
+        raise ValidationError('This department has no active department manager.')
+
+    previous_status = current_issue.status
+    order = WorkOrder.objects.create(
+        issue=current_issue,
+        department=department,
+        task_description=task_description,
+        status=WorkOrder.Status.PENDING_ASSIGNMENT,
+        routed_at=timezone.now(),
+    )
+    current_issue.status = Issue.Status.OPEN
+    current_issue.routing_method = Issue.RoutingMethod.MANUAL
+    current_issue.save(update_fields=['status', 'routing_method', 'updated_at'])
+    log_event(
+        current_issue,
+        actor,
+        'issue_routed',
+        work_order=order,
+        comment=f'Routed to {department.name}.',
+        previous_status=previous_status,
+        new_status=current_issue.status,
+    )
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'routing_method', 'updated_at'])
+    return [order]
+
+
+@transaction.atomic
+def acknowledge_order(actor, order, severity=None, reason=''):
+    """Acknowledge a pending work order for the manager's department."""
+    current_order = _locked_order(order)
+    _manager_owns_order(actor, current_order)
+    current_issue = _locked_issue(current_order.issue_id)
+    _ensure_issue_open(current_issue)
+    if current_order.status != WorkOrder.Status.PENDING_ASSIGNMENT:
+        raise ValidationError('Only a pending work order can be acknowledged.')
+    if current_order.acknowledged_at is not None:
+        raise ValidationError('This work order has already been acknowledged.')
+
+    reason = reason.strip() if isinstance(reason, str) else ''
+    severity_changed = False
+    if severity is not None and severity != current_issue.severity:
+        if severity not in Issue.Severity.values:
+            raise ValidationError('Choose a valid severity.')
+        if not reason:
+            raise ValidationError('Explain why the severity is being changed.')
+        if current_issue.severity == Issue.Severity.CRITICAL and severity != Issue.Severity.CRITICAL:
+            raise PermissionDenied('A reported critical severity must be reviewed by a Super Admin.')
+        current_issue.severity = severity
+        severity_changed = True
+    if severity is not None and not current_issue.severity_confirmed:
+        current_issue.severity_confirmed = True
+        severity_changed = True
+    if severity_changed:
+        current_issue.save(update_fields=['severity', 'severity_confirmed', 'updated_at'])
+
+    current_order.acknowledged_at = timezone.now()
+    current_order.save(update_fields=['acknowledged_at'])
+    log_event(
+        current_issue,
+        actor,
+        'order_acknowledged',
+        work_order=current_order,
+        comment=reason,
+    )
+    return current_order
+
+
+def _validate_worker_for_order(worker, order):
+    if role_of(worker) != WORKER:
+        raise ValidationError('Choose an active Worker account with a valid department profile.')
+    profile = getattr(worker, 'userprofile', None)
+    if not profile or profile.department_id != order.department_id:
+        raise ValidationError('The worker must belong to this work order department.')
+    if not profile.is_available:
+        raise ValidationError('This worker is currently unavailable.')
+    if worker.pk == order.issue.created_by_id:
+        raise ValidationError('The reporter cannot be assigned to their own issue.')
+
+
+def _validate_deadline(deadline):
+    if deadline is None or not timezone.is_aware(deadline):
+        raise ValidationError('Choose a timezone-aware deadline.')
+    if deadline <= timezone.now():
+        raise ValidationError('The deadline must be in the future.')
+
+
+@transaction.atomic
+def assign_worker(actor, order, worker, deadline, reason=''):
+    """Assign or explicitly reassign a worker within the manager's department."""
+    current_order = _locked_order(order)
+    _manager_owns_order(actor, current_order)
+    current_issue = _locked_issue(current_order.issue_id)
+    _ensure_issue_open(current_issue)
+    if current_order.acknowledged_at is None:
+        raise ValidationError('A manager must acknowledge the work order before assignment.')
+    if current_order.status not in {WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS}:
+        raise ValidationError('This work order cannot be assigned in its current state.')
+
+    _validate_worker_for_order(worker, current_order)
+    _validate_deadline(deadline)
+    reason = reason.strip() if isinstance(reason, str) else ''
+    changed_worker = current_order.assigned_to_id != worker.pk
+    changed_deadline = current_order.deadline != deadline
+    is_reassignment = current_order.assigned_to_id is not None
+    if is_reassignment and (changed_worker or changed_deadline) and not reason:
+        raise ValidationError('Explain the worker reassignment or deadline change.')
+    if not changed_worker and not changed_deadline:
+        raise ValidationError('This worker and deadline are already assigned.')
+
+    was_started = current_order.started_at is not None or current_order.status == WorkOrder.Status.IN_PROGRESS
+    previous_status = current_issue.status
+    previous_worker = current_order.assigned_to
+    if is_reassignment and changed_worker and was_started:
+        old_remarks = current_order.resolution_remarks.strip()
+        comment = reason
+        if previous_worker:
+            comment = f'Previous worker: {previous_worker.get_username()}. {comment}'.strip()
+        if old_remarks:
+            comment = f'{comment}\nPrevious attempt remarks: {old_remarks}'.strip()
+        log_event(
+            current_issue,
+            actor,
+            'work_reassigned',
+            work_order=current_order,
+            comment=comment,
+            evidence=current_order.resolution_photo if current_order.resolution_photo else None,
+        )
+    current_order.assigned_to = worker
+    current_order.deadline = deadline
+    update_fields = ['assigned_to', 'deadline']
+    if changed_worker:
+        current_order.assigned_at = timezone.now()
+        current_order.status = WorkOrder.Status.ASSIGNED
+        update_fields.extend(['assigned_at', 'status'])
+    if was_started and changed_worker:
+        current_order.started_at = None
+        current_order.completed_at = None
+        current_order.resolution_remarks = ''
+        current_order.resolution_photo = ''
+        update_fields.extend(['started_at', 'completed_at', 'resolution_remarks', 'resolution_photo'])
+    current_order.save(update_fields=update_fields)
+    assignment_comment = reason
+    if changed_worker and previous_worker:
+        assignment_comment = f'Previous worker: {previous_worker.get_username()}. {reason}'.strip()
+    log_event(
+        current_issue,
+        actor,
+        'worker_assigned' if not is_reassignment else ('worker_reassigned' if changed_worker else 'deadline_changed'),
+        work_order=current_order,
+        comment=assignment_comment,
+        previous_status=previous_status,
+        new_status=current_issue.status,
+    )
+    sync_issue_status(current_issue)
+    return current_order
+
+
+@transaction.atomic
+def start_order(actor, order):
+    """Start an assigned order once, by its currently assigned worker."""
+    current_order = _locked_order(order)
+    _worker_owns_order(actor, current_order)
+    current_issue = _locked_issue(current_order.issue_id)
+    _ensure_issue_open(current_issue)
+    if current_order.status != WorkOrder.Status.ASSIGNED or current_order.started_at is not None:
+        raise ValidationError('Only an assigned, not-yet-started work order can be started.')
+
+    previous_status = current_issue.status
+    current_order.status = WorkOrder.Status.IN_PROGRESS
+    current_order.started_at = timezone.now()
+    current_order.save(update_fields=['status', 'started_at'])
+    log_event(
+        current_issue,
+        actor,
+        'work_started',
+        work_order=current_order,
+        previous_status=previous_status,
+        new_status=previous_status,
+    )
+    sync_issue_status(current_issue)
+    return current_order
+
+
+@transaction.atomic
+def complete_order(actor, order, remarks, photo=None):
+    """Complete a started order with required remarks and retained evidence."""
+    current_order = _locked_order(order)
+    _worker_owns_order(actor, current_order)
+    current_issue = _locked_issue(current_order.issue_id)
+    _ensure_issue_open(current_issue)
+    if current_order.status != WorkOrder.Status.IN_PROGRESS or current_order.started_at is None:
+        raise ValidationError('Only a started work order can be completed.')
+    remarks = remarks.strip() if isinstance(remarks, str) else ''
+    if not remarks:
+        raise ValidationError('Enter resolution remarks before completing the work.')
+
+    previous_status = current_issue.status
+    current_order.status = WorkOrder.Status.COMPLETED
+    current_order.completed_at = timezone.now()
+    current_order.resolution_remarks = remarks
+    if photo is not None:
+        current_order.resolution_photo = photo
+    current_order.save(update_fields=[
+        'status', 'completed_at', 'resolution_remarks', 'resolution_photo',
+    ])
+    log_event(
+        current_issue,
+        actor,
+        'work_completed',
+        work_order=current_order,
+        comment=remarks,
+        evidence=current_order.resolution_photo if current_order.resolution_photo else None,
+        previous_status=previous_status,
+        new_status=previous_status,
+    )
+    sync_issue_status(current_issue)
+    return current_order
+
+
+@transaction.atomic
+def sync_issue_status(issue, *, rework=False):
+    """Derive the issue status from required work orders without implicit reopening."""
+    current_issue = _locked_issue(issue)
+    if current_issue.status == Issue.Status.CLOSED:
+        return current_issue.status
+    if current_issue.status == Issue.Status.REOPENED and not rework:
+        return current_issue.status
+
+    required_orders = current_issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED)
+    if not required_orders.exists():
+        next_status = Issue.Status.PENDING_REVIEW
+    else:
+        has_pending_request = current_issue.updates.filter(
+            request_state=IssueUpdate.RequestState.PENDING,
+        ).exists()
+        all_completed = not required_orders.exclude(status=WorkOrder.Status.COMPLETED).exists()
+        has_started_or_completed = required_orders.filter(
+            status__in=[WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.COMPLETED],
+        ).exists()
+        if all_completed and not has_pending_request:
+            next_status = Issue.Status.AWAITING_VERIFICATION
+        elif has_started_or_completed:
+            next_status = Issue.Status.IN_PROGRESS
+        else:
+            next_status = Issue.Status.OPEN
+
+    previous_status = current_issue.status
+    previous_verification_at = current_issue.awaiting_verification_at
+    if next_status == Issue.Status.AWAITING_VERIFICATION:
+        next_verification_at = previous_verification_at or timezone.now()
+    else:
+        next_verification_at = None
+    current_issue.status = next_status
+    current_issue.awaiting_verification_at = next_verification_at
+    changed_fields = []
+    if previous_status != next_status:
+        changed_fields.append('status')
+    if previous_verification_at != next_verification_at:
+        changed_fields.append('awaiting_verification_at')
+    if changed_fields:
+        current_issue.save(update_fields=[*changed_fields, 'updated_at'])
+    if previous_status != next_status:
+        log_event(
+            current_issue,
+            None,
+            'issue_status_changed',
+            comment='Issue status synchronized with its required work orders.',
+            previous_status=previous_status,
+            new_status=next_status,
+        )
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'awaiting_verification_at', 'updated_at'])
+    return current_issue.status
+
+
+def _completion_is_current(issue):
+    required_orders = issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED)
+    if not required_orders.exists():
+        return False
+    if required_orders.exclude(status=WorkOrder.Status.COMPLETED).exists():
+        return False
+    if issue.updates.filter(request_state=IssueUpdate.RequestState.PENDING).exists():
+        return False
+    return True
+
+
+@transaction.atomic
+def verify_issue(actor, issue, accepted, reason=''):
+    """Close or reopen an issue only through the original reporter's decision."""
+    current_issue = _locked_issue(issue)
+    if actor.pk != current_issue.created_by_id:
+        raise PermissionDenied('Only the original reporter may verify this issue.')
+    if not actor.is_authenticated or not actor.is_active or role_of(actor) not in {
+        REPORTER, MANAGER, WORKER, 'Super Admin',
+    }:
+        raise PermissionDenied('An active account with a valid role is required to verify an issue.')
+    if current_issue.status != Issue.Status.AWAITING_VERIFICATION or not _completion_is_current(current_issue):
+        raise ValidationError('This issue is not ready for reporter verification.')
+    if type(accepted) is not bool:
+        raise ValidationError('Choose whether to accept or reject the resolution.')
+    reason = reason.strip() if isinstance(reason, str) else ''
+    if not accepted and not reason:
+        raise ValidationError('Explain why the resolution is being rejected.')
+    if current_issue.updates.filter(action='work_completed', actor=actor).exists():
+        raise PermissionDenied('A person who completed work cannot verify the issue.')
+
+    previous_status = current_issue.status
+    if accepted:
+        current_issue.status = Issue.Status.CLOSED
+        current_issue.closed_at = timezone.now()
+        action = 'issue_verified'
+        comment = reason or 'Reporter accepted the resolution.'
+    else:
+        current_issue.status = Issue.Status.REOPENED
+        current_issue.awaiting_verification_at = None
+        current_issue.closed_at = None
+        action = 'issue_reopened'
+        comment = reason
+    current_issue.save(update_fields=[
+        'status', 'closed_at', 'awaiting_verification_at', 'updated_at',
+    ])
+    log_event(
+        current_issue,
+        actor,
+        action,
+        comment=comment,
+        previous_status=previous_status,
+        new_status=current_issue.status,
+    )
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'closed_at', 'awaiting_verification_at', 'updated_at'])
+    return current_issue
+
+
+@transaction.atomic
+def plan_rework(actor, issue, orders, reason):
+    """Plan explicit rework for selected orders on a reopened issue."""
+    current_issue = _locked_issue(issue)
+    role = role_of(actor)
+    if role not in {'Super Admin', MANAGER}:
+        raise PermissionDenied('Only a Super Admin or relevant department manager may plan rework.')
+    if current_issue.status != Issue.Status.REOPENED:
+        raise ValidationError('Rework can only be planned for a reopened issue.')
+    reason = reason.strip() if isinstance(reason, str) else ''
+    if not reason:
+        raise ValidationError('Explain why the issue needs rework.')
+
+    try:
+        selected_orders = list(orders)
+    except TypeError as error:
+        raise ValidationError('Select at least one work order for rework.') from error
+    if not selected_orders:
+        raise ValidationError('Select at least one work order for rework.')
+
+    locked_orders = []
+    seen_ids = set()
+    for selected in selected_orders:
+        current_order = _locked_order(selected)
+        if current_order.issue_id != current_issue.pk:
+            raise ValidationError('Every selected work order must belong to this issue.')
+        if current_order.status == WorkOrder.Status.CANCELLED:
+            raise ValidationError('A cancelled work order cannot be sent for rework.')
+        if current_order.status != WorkOrder.Status.COMPLETED:
+            raise ValidationError('Only completed work orders can be sent for rework.')
+        if role == MANAGER and current_order.department_id != actor.userprofile.department_id:
+            raise PermissionDenied('A manager may only plan rework for their department orders.')
+        if current_order.pk in seen_ids:
+            continue
+        seen_ids.add(current_order.pk)
+        locked_orders.append(current_order)
+
+    previous_status = current_issue.status
+    for current_order in locked_orders:
+        if current_order.resolution_remarks or current_order.resolution_photo:
+            log_event(
+                current_issue,
+                actor,
+                'rework_evidence_preserved',
+                work_order=current_order,
+                comment=current_order.resolution_remarks,
+                evidence=current_order.resolution_photo if current_order.resolution_photo else None,
+            )
+        current_order.assigned_to = None
+        current_order.status = WorkOrder.Status.PENDING_ASSIGNMENT
+        current_order.assigned_at = None
+        current_order.started_at = None
+        current_order.completed_at = None
+        current_order.deadline = None
+        current_order.resolution_remarks = ''
+        current_order.resolution_photo = ''
+        current_order.save(update_fields=[
+            'assigned_to', 'status', 'assigned_at', 'started_at', 'completed_at',
+            'deadline', 'resolution_remarks', 'resolution_photo',
+        ])
+        log_event(
+            current_issue,
+            actor,
+            'rework_planned',
+            work_order=current_order,
+            comment=reason,
+            previous_status=previous_status,
+            new_status=Issue.Status.OPEN,
+        )
+
+    sync_issue_status(current_issue, rework=True)
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'awaiting_verification_at', 'updated_at'])
+    return locked_orders
