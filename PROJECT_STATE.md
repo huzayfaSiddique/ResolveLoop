@@ -5,7 +5,7 @@
 - Product baseline: V3.1. Governance: AGENTS.md v1.2; phase-wise approval and handover rules apply.
 - Runtime: Python 3.14.4, Django 5.2.20, Pillow 13.0.0 in `.venv`.
 - Phases 01 and 02 implemented; Phase 03 auth and role setup implemented, automated checks pass.
-- Git baseline: `main` at `2263d34`; current branch `phase/03-auth-authorization`. Local commits: Phase 01 `0bf7104`; Phase 02 `094d69f`. No push performed.
+- Git baseline: `main` at `2263d34`; current branch `phase/03-auth-authorization`. Local phase commits: Phase 01 `0bf7104`, Phase 02 `094d69f`, Phase 03 `a04d310`. No push performed.
 
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
@@ -19,4 +19,4 @@
 - Live server bind previously failed with `[Errno 1] Operation not permitted`; test-client checks passed.
 - `.gitignore` no longer excludes project state and implementation docs; they are included in the Phase 03 documentation commit.
 - No remote push or merge has been performed.
-- Phase 03 changes are staged on the matching local branch; commit awaits final verification.
+- Working tree is clean after Phase 03 commit and checkpoint update.
