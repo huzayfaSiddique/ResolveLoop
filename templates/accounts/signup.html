@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>Create a Reporter account</h1>
+    <p>Demo registration creates a standard Reporter account. Operational roles are assigned by an administrator.</p>
+    <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Create account</button></form>
+    <p><a href="{% url 'accounts:login' %}">Already registered? Log in</a></p>
+</section>
+{% endblock %}

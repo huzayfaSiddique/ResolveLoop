@@ -1,1 +1,106 @@
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+
+from issues.models import Department
+from .models import UserProfile
+from .permissions import MANAGER, REPORTER, WORKER, department_of, ensure_role_groups, role_of
+from .admin import OperationalUserChangeForm
+
+
+class SignupAndAuthenticationTests(TestCase):
+    def setUp(self):
+        ensure_role_groups()
+
+    def test_signup_assigns_reporter_only_ignoring_privilege_fields(self):
+        response = self.client.post(reverse('accounts:signup'), {
+            'username': 'new-user', 'password1': 'LongExamplePass!73',
+            'password2': 'LongExamplePass!73', 'is_superuser': 'true',
+            'is_staff': 'true', 'groups': ['2'], 'department': '1',
+        })
+        self.assertRedirects(response, reverse('issues:dashboard'))
+        user = get_user_model().objects.get(username='new-user')
+        self.assertEqual(role_of(user), REPORTER)
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertIsNone(user.userprofile.department)
+        self.assertEqual(list(user.groups.values_list('name', flat=True)), [REPORTER])
+
+    def test_invalid_signup_does_not_create_user_or_profile(self):
+        response = self.client.post(reverse('accounts:signup'), {
+            'username': 'new-user', 'password1': 'short', 'password2': 'different',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(get_user_model().objects.filter(username='new-user').exists())
+        self.assertFalse(UserProfile.objects.exists())
+
+    def test_anonymous_dashboard_redirects_with_next(self):
+        response = self.client.get(reverse('issues:dashboard'))
+        self.assertRedirects(response, f'{reverse("accounts:login")}?next={reverse("issues:dashboard")}')
+
+    def test_logout_is_post_only(self):
+        user = get_user_model().objects.create_user(username='member', password='valid-password-123')
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(reverse('accounts:logout')).status_code, 405)
+        response = self.client.post(reverse('accounts:logout'))
+        self.assertRedirects(response, reverse('issues:home'))
+
+
+class RolePermissionTests(TestCase):
+    def setUp(self):
+        ensure_role_groups()
+        self.department = Department.objects.create(name='IT', description='Computers and network support')
+
+    def user_with_role(self, username, role, department=None):
+        user = get_user_model().objects.create_user(username=username, password='valid-password-123')
+        user.groups.add(Group.objects.get(name=role))
+        UserProfile.objects.create(user=user, department=department)
+        return user
+
+    def test_invalid_multi_role_and_missing_department_have_no_role(self):
+        user = self.user_with_role('manager', MANAGER)
+        self.assertIsNone(role_of(user))
+        user.userprofile.department = self.department
+        user.userprofile.save()
+        user.groups.add(Group.objects.get(name=WORKER))
+        self.assertIsNone(role_of(user))
+
+    def test_role_and_department_helpers_require_active_membership(self):
+        manager = self.user_with_role('manager', MANAGER, self.department)
+        self.assertEqual(role_of(manager), MANAGER)
+        self.assertEqual(department_of(manager), self.department)
+        self.department.is_active = False
+        self.department.save()
+        self.assertIsNone(role_of(manager))
+
+    def test_reporter_cannot_open_manager_dashboard(self):
+        user = self.user_with_role('reporter', REPORTER)
+        self.client.force_login(user)
+        response = self.client.get(reverse('issues:manager_dashboard'))
+        self.assertEqual(response.status_code, 403)
+
+    def test_non_superuser_staff_cannot_open_admin(self):
+        user = get_user_model().objects.create_user(username='staff', password='valid-password-123', is_staff=True)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get('/admin/').status_code, 403)
+
+    def test_admin_user_form_requires_exactly_one_role(self):
+        user = get_user_model().objects.create_user(username='configured', password='valid-password-123')
+        form = OperationalUserChangeForm(
+            data={'username': 'configured', 'groups': [], 'is_superuser': False}, instance=user,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn('exactly one operational role', str(form.errors))
+
+    def test_admin_user_form_accepts_one_role(self):
+        user = get_user_model().objects.create_user(username='configured', password='valid-password-123')
+        reporter = Group.objects.get(name=REPORTER)
+        form = OperationalUserChangeForm(
+            data={
+                'username': 'configured', 'groups': [reporter.pk], 'is_superuser': False,
+                'date_joined': user.date_joined.isoformat(),
+            }, instance=user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
