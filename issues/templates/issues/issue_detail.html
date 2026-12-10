@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ issue.reference }}{% endblock %}
+{% block content %}
+<article class="issue-detail">
+    <p class="eyebrow">{{ issue.reference }} · {{ issue.get_status_display }}</p>
+    <h1>{{ issue.title }}</h1>
+    <p class="lead">{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
+    <div class="card">
+        <h2>Issue description</h2><p class="preserve-lines">{{ issue.description }}</p>
+        {% if can_view_full_report %}
+            {% if issue.asset_identifier %}<p><strong>Asset:</strong> {{ issue.asset_identifier }}</p>{% endif %}
+            {% if issue.category %}<p><strong>Category:</strong> {{ issue.category.name }}</p>{% endif %}
+            <p><strong>Severity:</strong> {{ issue.get_severity_display }}</p>
+        {% endif %}
+        {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">View attached photo</a></p>{% endif %}
+        {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Download attached PDF</a></p>{% endif %}
+        <p class="impact-count">{{ issue.impact_count }} reporting affected</p>
+        {% if can_vote %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}">{% csrf_token %}<button type="submit" name="action" value="{% if has_voted %}unjoin{% else %}join{% endif %}">{% if has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button></form>{% endif %}
+        {% if is_owner and issue.status == 'pending_review' and not issue.work_orders.exists %}<p><a href="{% url 'issues:issue_edit' issue.pk %}">Edit report</a></p>{% endif %}
+        {% if user.is_superuser and issue.status == 'pending_review' %}<p><a href="{% url 'issues:issue_delete' issue.pk %}">Delete eligible test report</a></p>{% endif %}
+    </div>
+    <p><a href="{% url 'issues:issue_list' %}">Back to community board</a></p>
+</article>
+{% endblock %}

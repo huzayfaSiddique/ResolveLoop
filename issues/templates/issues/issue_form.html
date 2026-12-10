@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{% if issue %}Edit report{% else %}Report an issue{% endif %}{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">REPORTER PORTAL</p><h1>{% if issue %}Edit report{% else %}Report an issue{% endif %}</h1><p class="lead">Share what happened and where. Routing is reviewed separately; you do not choose a responsible department.</p></section>
+<form method="post" enctype="multipart/form-data" class="card issue-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+    <div class="form-actions"><button type="submit">Save report</button><a href="{% if issue %}{% url 'issues:issue_detail' issue.pk %}{% else %}{% url 'issues:my_reports' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

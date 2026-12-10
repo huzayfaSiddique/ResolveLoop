@@ -1,0 +1,11 @@
+<article class="issue-card">
+    <div class="issue-card-heading">
+        <span class="reference">{{ issue.reference }}</span>
+        <span class="status-badge">{{ issue.get_status_display }}</span>
+    </div>
+    <h2><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h2>
+    <p class="muted">{{ issue.location }} · {{ issue.created_at|date:"M j, Y" }}</p>
+    {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
+    <p>{{ issue.description|truncatewords:28 }}</p>
+    <p class="impact-count">{{ issue.impact_count }} reporting affected</p>
+</article>

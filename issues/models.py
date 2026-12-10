@@ -104,6 +104,14 @@ class Issue(models.Model):
     def reference(self):
         return f'RL-{self.pk:04d}' if self.pk else 'RL-new'
 
+    @property
+    def impact_count(self):
+        """Count the reporter once plus distinct non-owner community members."""
+        count = getattr(self, 'non_owner_voter_count', None)
+        if count is None:
+            count = self.affected_users.exclude(pk=self.created_by_id).count()
+        return 1 + count
+
     def get_absolute_url(self):
         return reverse('issues:issue_detail', kwargs={'pk': self.pk})
 
