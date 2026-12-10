@@ -117,3 +117,22 @@ Run `python manage.py runserver 127.0.0.1:8000`; show `/`, `/about/`, and `/stat
 7. **Why block private and critical reports from the API?** The approved privacy boundary keeps them in human review; even visible reports are demonstrated with synthetic non-sensitive text because free text can contain sensitive details.
 
 - **Observed automated evidence:** `.venv/bin/python manage.py test` passed 98 tests; focused Phase 07 tests passed 17 tests. `check` passed with no issues, migration drift check reported no changes, and all listed migrations were applied. A separate integrated real API evaluation passed as summarized above. No live browser smoke was run in this migration; the test suite exercised the existing request path and mocked external HTTP.
+
+## Phase 08 — Duplicate suggestions and community priority
+
+- **Duplicate policy:** `find_duplicates()` in `issues/intelligence.py` normalizes punctuation, letter case and whitespace, then considers only visible issues in pending-review/open/in-progress/reopened states at the same normalized location. If both asset identifiers are present they must match. `SequenceMatcher` compares the combined title/description at a 0.70 threshold; suggestions are sorted by similarity and primary key and capped at three.
+- **Intake request flow:** `IssueCreateView.form_valid()` calls duplicate detection only after form validation and before saving the issue or calling the classifier. The review template offers the existing CSRF-protected `issue_vote` POST for joining, or a second POST to explicitly create a separate report. The second POST revalidates all values. File contents are not stored between requests; reporters must select optional files again.
+- **Priority policy:** `calculate_priority()` is a pure helper. It adds severity points (10/25/40/50), capped impact points (1–30), and up to 20 waiting points (4 per elapsed day), then applies the documented bands. Critical severity remains labeled Critical. `has_urgent_safety_flag()` keeps a critical model safety result at the top until a manager confirms the severity.
+- **Board processing:** Admins see each unresolved parent once; managers see only noncancelled work orders from their own department; workers see the inherited parent score on assigned work. Scores are computed during GET handling, sorted before pagination and never stored. The priority helper annotates distinct non-owner votes so each parent impact count is calculated consistently.
+- **Course links:** Lecture 03 ORM relationships, filters, annotations and ordering; Lecture 04 ModelForm validation, POST and PRG; Lecture 06 list filtering and pagination. `SequenceMatcher` and the score formula are small standard-library/domain-policy extensions. No model, migration or dependency was added.
+
+### Demo and likely questions
+
+1. Submit a synthetic report matching an active public issue at the same location. Join it, then show that only the existing issue's affected-member count changed. Repeat and continue to demonstrate a separate report is saved only after a second validated POST.
+2. Show that private, closed, awaiting-verification, wrong-location and conflicting-asset reports are not suggested. Explain that suggestions are approximate and never merge records.
+3. Open the Super Admin board, vote for a public issue as another reporter, and reload to show the score updates dynamically without a stored priority field. Open the manager/worker boards to show department scoping and inherited priority.
+4. **Why calculate priority on page load?** The inputs are current severity, affected people and elapsed age. A pure calculation keeps the score fresh and avoids stale stored scores or dashboard writes.
+5. **Why is a duplicate match only a suggestion?** Similar wording and location are not proof of one incident; the reporter chooses to join or continue.
+6. **Why repeat validation after Continue?** Hidden fields are user-controlled input; the second POST must be treated like any other report submission.
+
+- **Observed automated evidence:** `.venv/bin/python manage.py test issues.test_phase08 --verbosity 1` passed 17 tests; full `.venv/bin/python manage.py test --verbosity 1` passed 115 tests. `manage.py check` reported no issues, migration dry-run reported no changes, all listed migrations were applied, and `git diff --check` plus `.venv/bin/python -m compileall -q issues` passed. Live browser behavior remains unverified in this environment.
