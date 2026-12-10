@@ -23,6 +23,7 @@
 - A live server bind previously failed with `[Errno 1] Operation not permitted`; browser/visual verification remains unverified. Use Django's test client for functional request coverage.
 - The approved provider decision D-004 supersedes BART. The integrated 20-case gate passed; both AI environment flags still default to false, and no local enablement was made. Use only synthetic non-sensitive data for real provider verification; private and critical reports must not be transmitted.
 - Phase 07 final automated evidence: 98 tests passed; focused AI suite 17 passed; `check` passed; migration dry-run reported no changes; all listed migrations applied. Integrated report: `docs/evaluations/clef_integrated_20261210_151149.json`; detailed result: `docs/phase07_clef_evaluation.md`.
+- Phase 07 local commits: `f8707b0` (classifier implementation and tests), `2c22d5d` (specifications, decision and evaluation evidence). No push or merge performed.
 - Live browser/visual verification was not run for this provider change; Django request tests cover issue creation and privacy fallback. Environment-specific browser/server availability remains unverified.
 - Canonical project state is maintained at `docs/PROJECT_STATE.md`.
 - Phases 01–06 are integrated on `main`; Phase 07 is on its phase-specific branch.
