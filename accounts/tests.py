@@ -1,13 +1,14 @@
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.forms.models import inlineformset_factory
 from django.test import TestCase
 from django.urls import reverse
 
 from issues.models import Department, Issue, WorkOrder
 from .models import UserProfile
 from .permissions import MANAGER, REPORTER, WORKER, department_of, ensure_role_groups, role_of
-from .admin import OperationalUserChangeForm
+from .admin import OperationalUserChangeForm, UserProfileInlineFormSet
 
 
 class SignupAndAuthenticationTests(TestCase):
@@ -121,6 +122,29 @@ class RolePermissionTests(TestCase):
         }, instance=worker)
         self.assertFalse(form.is_valid())
         self.assertIn('active work', str(form.errors))
+
+    def test_admin_cannot_make_assigned_worker_unavailable(self):
+        worker = self.user_with_role('unavailable-worker', WORKER, self.department)
+        reporter = self.user_with_role('availability-reporter', REPORTER)
+        issue = Issue.objects.create(
+            title='Broken light', description='The light is broken.', location='Hall', created_by=reporter,
+        )
+        WorkOrder.objects.create(
+            issue=issue, department=self.department, assigned_to=worker,
+            task_description='Replace the light', status=WorkOrder.Status.IN_PROGRESS,
+        )
+        formset_class = inlineformset_factory(
+            get_user_model(), UserProfile, formset=UserProfileInlineFormSet,
+            fields=('department', 'is_available'), extra=0, max_num=1,
+        )
+        profile = worker.userprofile
+        formset = formset_class(data={
+            'profile-TOTAL_FORMS': '1', 'profile-INITIAL_FORMS': '1',
+            'profile-MIN_NUM_FORMS': '0', 'profile-MAX_NUM_FORMS': '1',
+            'profile-0-id': str(profile.pk), 'profile-0-department': str(self.department.pk),
+        }, instance=worker, prefix='profile')
+        self.assertFalse(formset.is_valid())
+        self.assertIn('active work', str(formset.non_form_errors()))
 
     def test_admin_cannot_deactivate_sole_manager_with_active_department_work(self):
         manager = self.user_with_role('sole-manager', MANAGER, self.department)
