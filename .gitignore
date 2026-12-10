@@ -7,6 +7,4 @@ media/
 staticfiles/
 *.log
 course_files/
-docs/
 ResolveLoop_implementation*/
-PROJECT_STATE.md
