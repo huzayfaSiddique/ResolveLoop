@@ -1,7 +1,10 @@
 from pathlib import Path
 import mimetypes
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, F, OuterRef, Q, Subquery
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
@@ -11,10 +14,28 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
 from accounts.permissions import MANAGER, WORKER, role_of
-from .access import accessible_issues, can_view_evidence, visible_issues
-from .forms import IssueForm, SearchForm
-from .models import Issue, IssueUpdate
-from .workflow import log_event
+from .access import accessible_issues, accessible_orders, can_view_evidence, visible_issues
+from .forms import (
+    AssignmentForm,
+    CompletionForm,
+    IssueForm,
+    ReporterVerificationForm,
+    ReworkForm,
+    RoutingForm,
+    SearchForm,
+    SeverityReviewForm,
+)
+from .models import Issue, IssueUpdate, WorkOrder
+from .workflow import (
+    acknowledge_order,
+    assign_worker,
+    complete_order,
+    create_work_orders,
+    log_event,
+    plan_rework,
+    start_order,
+    verify_issue,
+)
 
 
 def home(request):
@@ -152,6 +173,22 @@ class IssueDetailView(LoginRequiredMixin, DetailView):
             and not context['is_owner']
         )
         context['has_voted'] = self.object.affected_users.filter(pk=self.request.user.pk).exists()
+        context['reporter_work_orders'] = (
+            self.object.work_orders.exclude(status=WorkOrder.Status.CANCELLED)
+            .select_related('department')
+            if context['is_owner'] else WorkOrder.objects.none()
+        )
+        context['can_verify'] = (
+            context['is_owner'] and self.object.status == Issue.Status.AWAITING_VERIFICATION
+        )
+        context['can_plan_rework'] = (
+            role in {'Super Admin', MANAGER}
+            and self.object.status == Issue.Status.REOPENED
+            and accessible_orders(self.request.user).filter(
+                issue=self.object,
+                status=WorkOrder.Status.COMPLETED,
+            ).exists()
+        )
         return context
 
 
@@ -273,12 +310,25 @@ def evidence(request, kind, pk):
     if not request.user.is_authenticated:
         from django.contrib.auth.views import redirect_to_login
         return redirect_to_login(request.get_full_path())
-    if kind not in {'issue_photo', 'issue_attachment'}:
+    if kind in {'issue_photo', 'issue_attachment'}:
+        obj = get_object_or_404(accessible_issues(request.user), pk=pk)
+        uploaded_file = obj.photo if kind == 'issue_photo' else obj.attachment
+    elif kind == 'resolution_photo':
+        obj = get_object_or_404(
+            accessible_orders(request.user).select_related('issue'),
+            pk=pk,
+        )
+        uploaded_file = obj.resolution_photo
+    elif kind == 'history_evidence':
+        obj = get_object_or_404(
+            IssueUpdate.objects.select_related('issue', 'work_order'),
+            pk=pk,
+        )
+        uploaded_file = obj.evidence
+    else:
         raise Http404
-    issue = get_object_or_404(accessible_issues(request.user), pk=pk)
-    if not can_view_evidence(request.user, kind, issue):
+    if not can_view_evidence(request.user, kind, obj):
         raise Http404
-    uploaded_file = issue.photo if kind == 'issue_photo' else issue.attachment
     if not uploaded_file:
         raise Http404
     filename = Path(uploaded_file.name).name
@@ -290,3 +340,281 @@ def evidence(request, kind, pk):
     if kind == 'issue_attachment':
         return FileResponse(file_handle, as_attachment=True, filename=filename, content_type=content_type)
     return FileResponse(file_handle, as_attachment=False, filename=filename, content_type=content_type or 'application/octet-stream')
+
+
+@login_required
+def admin_dashboard(request):
+    if role_of(request.user) != 'Super Admin':
+        return render(request, '403.html', status=403)
+    pending_issues = Issue.objects.filter(
+        status=Issue.Status.PENDING_REVIEW,
+    ).select_related('created_by', 'category').order_by('created_at', 'pk')
+    return render(request, 'issues/admin_dashboard.html', {'pending_issues': pending_issues})
+
+
+@login_required
+def manager_dashboard(request):
+    if role_of(request.user) != MANAGER:
+        return render(request, '403.html', status=403)
+    orders = accessible_orders(request.user).select_related(
+        'issue', 'issue__created_by', 'issue__category', 'department', 'assigned_to',
+    )
+    return render(request, 'issues/manager_dashboard.html', {
+        'pending_orders': orders.filter(status=WorkOrder.Status.PENDING_ASSIGNMENT),
+        'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
+        'in_progress_orders': orders.filter(status=WorkOrder.Status.IN_PROGRESS),
+        'completed_orders': orders.filter(status=WorkOrder.Status.COMPLETED),
+    })
+
+
+@login_required
+def worker_dashboard(request):
+    if role_of(request.user) != WORKER:
+        return render(request, '403.html', status=403)
+    orders = accessible_orders(request.user).filter(assigned_to=request.user).select_related(
+        'issue', 'issue__created_by', 'department',
+    )
+    return render(request, 'issues/worker_dashboard.html', {
+        'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
+        'in_progress_orders': orders.filter(status=WorkOrder.Status.IN_PROGRESS),
+        'completed_orders': orders.filter(status=WorkOrder.Status.COMPLETED),
+    })
+
+
+@login_required
+def issue_route(request, pk):
+    if role_of(request.user) != 'Super Admin':
+        return render(request, '403.html', status=403)
+    issue = get_object_or_404(
+        Issue.objects.filter(status=Issue.Status.PENDING_REVIEW).select_related('created_by', 'category'),
+        pk=pk,
+    )
+    form = RoutingForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            with transaction.atomic():
+                create_work_orders(
+                    request.user,
+                    issue,
+                    [(form.cleaned_data['department'], form.cleaned_data['task_description'])],
+                    routing_method=Issue.RoutingMethod.MANUAL,
+                )
+                issue.refresh_from_db()
+                issue.severity_confirmed = form.cleaned_data['confirm_severity']
+                issue.save(update_fields=['severity_confirmed', 'updated_at'])
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'{issue.reference} was routed for manual resolution.')
+            return redirect('issues:issue_detail', pk=issue.pk)
+    return render(request, 'issues/routing_form.html', {'form': form, 'issue': issue})
+
+
+def _work_order_context(request, order, **overrides):
+    role = role_of(request.user)
+    is_reporter = (
+        order.issue.created_by_id == request.user.pk
+        and role not in {MANAGER, WORKER, 'Super Admin'}
+    )
+    context = {
+        'order': order,
+        'role': role,
+        'is_reporter': is_reporter,
+        'can_acknowledge': (
+            role == MANAGER
+            and order.status == WorkOrder.Status.PENDING_ASSIGNMENT
+            and order.acknowledged_at is None
+        ),
+        'can_assign': (
+            role == MANAGER
+            and order.acknowledged_at is not None
+            and order.status in {WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS}
+        ),
+        'can_start': role == WORKER and order.assigned_to_id == request.user.pk and order.status == WorkOrder.Status.ASSIGNED,
+        'can_complete': role == WORKER and order.assigned_to_id == request.user.pk and order.status == WorkOrder.Status.IN_PROGRESS,
+    }
+    if role == MANAGER:
+        context['severity_form'] = SeverityReviewForm(issue=order.issue)
+        if context['can_assign']:
+            context['assignment_form'] = AssignmentForm(order=order)
+    if context['can_complete']:
+        context['completion_form'] = CompletionForm(instance=order)
+    context.update(overrides)
+    return context
+
+
+@login_required
+def workorder_detail(request, pk):
+    order = get_object_or_404(
+        accessible_orders(request.user).select_related(
+            'issue', 'issue__created_by', 'issue__category', 'department', 'assigned_to',
+        ),
+        pk=pk,
+    )
+    return render(request, 'issues/workorder_detail.html', _work_order_context(request, order))
+
+
+def _get_scoped_work_order(request, pk):
+    return get_object_or_404(
+        accessible_orders(request.user).select_related('issue', 'department', 'assigned_to'),
+        pk=pk,
+    )
+
+
+def _render_work_order_error(request, order, **overrides):
+    return render(
+        request,
+        'issues/workorder_detail.html',
+        _work_order_context(request, order, **overrides),
+    )
+
+
+@login_required
+@require_POST
+def workorder_acknowledge(request, pk):
+    if role_of(request.user) != MANAGER:
+        return render(request, '403.html', status=403)
+    order = _get_scoped_work_order(request, pk)
+    form = SeverityReviewForm(request.POST, issue=order.issue)
+    if form.is_valid():
+        try:
+            acknowledge_order(
+                request.user,
+                order,
+                severity=form.cleaned_data['severity'],
+                reason=form.cleaned_data['reason'],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'{order.reference} was acknowledged.')
+            return redirect('issues:workorder_detail', pk=order.pk)
+    return _render_work_order_error(request, order, severity_form=form)
+
+
+@login_required
+@require_POST
+def workorder_assign(request, pk):
+    if role_of(request.user) != MANAGER:
+        return render(request, '403.html', status=403)
+    order = _get_scoped_work_order(request, pk)
+    form = AssignmentForm(request.POST, order=order)
+    if form.is_valid():
+        try:
+            assign_worker(
+                request.user,
+                order,
+                form.cleaned_data['worker'],
+                form.cleaned_data['deadline'],
+                reason=form.cleaned_data['reason'],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'{order.reference} was assigned.')
+            return redirect('issues:workorder_detail', pk=order.pk)
+    return _render_work_order_error(request, order, assignment_form=form)
+
+
+@login_required
+@require_POST
+def workorder_start(request, pk):
+    if role_of(request.user) != WORKER:
+        return render(request, '403.html', status=403)
+    order = _get_scoped_work_order(request, pk)
+    try:
+        start_order(request.user, order)
+    except ValidationError as error:
+        return _render_work_order_error(request, order, action_error=error)
+    messages.success(request, f'{order.reference} is now in progress.')
+    return redirect('issues:workorder_detail', pk=order.pk)
+
+
+@login_required
+@require_POST
+def workorder_complete(request, pk):
+    if role_of(request.user) != WORKER:
+        return render(request, '403.html', status=403)
+    order = _get_scoped_work_order(request, pk)
+    form = CompletionForm(request.POST, request.FILES, instance=order)
+    if form.is_valid():
+        try:
+            complete_order(
+                request.user,
+                order,
+                remarks=form.cleaned_data['resolution_remarks'],
+                photo=form.cleaned_data.get('resolution_photo'),
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'{order.reference} was marked complete. The reporter must verify the resolution.')
+            return redirect('issues:workorder_detail', pk=order.pk)
+    return _render_work_order_error(request, order, completion_form=form)
+
+
+@login_required
+def issue_verify(request, pk):
+    issue = get_object_or_404(
+        Issue.objects.filter(
+            created_by=request.user,
+            status=Issue.Status.AWAITING_VERIFICATION,
+        ).prefetch_related('work_orders'),
+        pk=pk,
+    )
+    required_orders = issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED)
+    if not required_orders.exists() or required_orders.exclude(status=WorkOrder.Status.COMPLETED).exists():
+        raise Http404
+    if issue.updates.filter(request_state=IssueUpdate.RequestState.PENDING).exists():
+        raise Http404
+    form = ReporterVerificationForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            verify_issue(
+                request.user,
+                issue,
+                accepted=form.cleaned_data['accepted'],
+                reason=form.cleaned_data['reason'],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, 'The issue was closed after your verification.' if form.cleaned_data['accepted'] else 'Your report was reopened for more work.')
+            return redirect('issues:issue_detail', pk=issue.pk)
+    return render(request, 'issues/verification_form.html', {'form': form, 'issue': issue})
+
+
+@login_required
+def issue_rework(request, pk):
+    role = role_of(request.user)
+    if role not in {'Super Admin', MANAGER}:
+        return render(request, '403.html', status=403)
+    issue = get_object_or_404(
+        accessible_issues(request.user).filter(status=Issue.Status.REOPENED),
+        pk=pk,
+    )
+    eligible_orders = accessible_orders(request.user).filter(
+        issue=issue,
+        status=WorkOrder.Status.COMPLETED,
+    )
+    if not eligible_orders.exists():
+        raise Http404
+    form = ReworkForm(
+        request.POST or None,
+        issue=issue,
+        order_queryset=eligible_orders,
+    )
+    if request.method == 'POST' and form.is_valid():
+        try:
+            plan_rework(
+                request.user,
+                issue,
+                form.cleaned_data['orders'],
+                form.cleaned_data['reason'],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f'Rework was planned for {issue.reference}.')
+            return redirect('issues:issue_detail', pk=issue.pk)
+    return render(request, 'issues/rework_form.html', {'form': form, 'issue': issue})

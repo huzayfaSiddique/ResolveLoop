@@ -1,10 +1,14 @@
 from pathlib import Path
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db.models import Count, Q
+from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
-from .models import Category, Issue
+from accounts.permissions import MANAGER, REPORTER, WORKER
+from .models import Category, Department, Issue, WorkOrder
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 PHOTO_EXTENSIONS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG'}
@@ -125,3 +129,214 @@ class SearchForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields['category'].queryset = Category.objects.filter(is_active=True)
         self.fields['category'].empty_label = 'Any category'
+
+
+class RoutingForm(forms.Form):
+    department = forms.ModelChoiceField(
+        queryset=Department.objects.filter(is_active=True),
+        help_text='Choose the department responsible for this issue.',
+    )
+    task_description = forms.CharField(
+        label='Work to be done',
+        widget=forms.Textarea(attrs={'rows': 4}),
+    )
+    confirm_severity = forms.BooleanField(
+        label='I reviewed and confirmed the reported severity',
+        required=True,
+    )
+
+    def clean_department(self):
+        department = self.cleaned_data['department']
+        has_active_manager = get_user_model().objects.filter(
+            is_active=True,
+            is_superuser=False,
+            groups__name=MANAGER,
+            userprofile__department=department,
+        ).exclude(groups__name__in=[REPORTER, WORKER]).exists()
+        if not has_active_manager:
+            raise ValidationError('Choose a department with an active Department Manager.')
+        return department
+
+    def clean_task_description(self):
+        description = self.cleaned_data['task_description'].strip()
+        if not description:
+            raise ValidationError('Describe the work for the department.')
+        return description
+
+
+class SeverityReviewForm(forms.Form):
+    severity = forms.ChoiceField(choices=Issue.Severity.choices)
+    reason = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 2}),
+        help_text='Required when changing the reported severity.',
+    )
+
+    def __init__(self, *args, issue, **kwargs):
+        self.issue = issue
+        initial = kwargs.setdefault('initial', {})
+        initial.setdefault('severity', issue.severity)
+        super().__init__(*args, **kwargs)
+
+    def clean_reason(self):
+        return self.cleaned_data.get('reason', '').strip()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('severity') != self.issue.severity and not cleaned_data.get('reason'):
+            self.add_error('reason', 'Explain why you are changing the reported severity.')
+        return cleaned_data
+
+
+class WorkerChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, worker):
+        active_count = getattr(worker, 'active_work_order_count', 0)
+        display_name = worker.get_full_name().strip() or worker.get_username()
+        return f'{display_name} — {active_count} active orders'
+
+
+class AssignmentForm(forms.Form):
+    worker = WorkerChoiceField(
+        queryset=get_user_model().objects.none(),
+        help_text='Choices are active, available workers in this department other than the reporter. Counts include assigned and in-progress work.',
+    )
+    deadline = forms.DateTimeField(
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M'],
+        widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local'}),
+    )
+    reason = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 2}),
+        help_text='Required when reassigning or changing an existing deadline.',
+    )
+
+    def __init__(self, *args, order, **kwargs):
+        self.order = order
+        super().__init__(*args, **kwargs)
+        self.fields['worker'].queryset = get_user_model().objects.filter(
+            is_active=True,
+            is_superuser=False,
+            groups__name=WORKER,
+            userprofile__department=order.department,
+            userprofile__department__is_active=True,
+            userprofile__is_available=True,
+        ).exclude(
+            pk=order.issue.created_by_id,
+        ).exclude(
+            groups__name__in=[REPORTER, MANAGER],
+        ).annotate(
+            active_work_order_count=Count(
+                'assigned_work_orders',
+                filter=Q(
+                    assigned_work_orders__status__in=[
+                        WorkOrder.Status.ASSIGNED,
+                        WorkOrder.Status.IN_PROGRESS,
+                    ]
+                ),
+                distinct=True,
+            )
+        ).distinct().order_by('username', 'pk')
+
+    def clean_reason(self):
+        return self.cleaned_data.get('reason', '').strip()
+
+    def clean_deadline(self):
+        deadline = self.cleaned_data['deadline']
+        if timezone.is_naive(deadline):
+            raise ValidationError('Enter a deadline with a valid local time zone.')
+        if deadline <= timezone.now():
+            raise ValidationError('Choose a deadline in the future.')
+        return deadline
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not cleaned_data.get('worker') or not cleaned_data.get('deadline'):
+            return cleaned_data
+        worker_changed = cleaned_data['worker'].pk != self.order.assigned_to_id
+        deadline_changed = cleaned_data['deadline'] != self.order.deadline
+        if self.order.status != WorkOrder.Status.PENDING_ASSIGNMENT and (worker_changed or deadline_changed):
+            if not cleaned_data.get('reason'):
+                self.add_error('reason', 'Explain the reassignment or deadline change.')
+        if not worker_changed and not deadline_changed:
+            self.add_error('worker', 'This worker and deadline are already assigned.')
+        return cleaned_data
+
+
+class CompletionForm(forms.ModelForm):
+    class Meta:
+        model = WorkOrder
+        fields = ('resolution_remarks', 'resolution_photo')
+        labels = {
+            'resolution_remarks': 'What work was completed?',
+            'resolution_photo': 'Optional completion photo',
+        }
+        help_texts = {
+            'resolution_photo': 'Optional JPG, JPEG, or PNG image, up to 5 MiB.',
+        }
+        widgets = {
+            'resolution_remarks': forms.Textarea(attrs={'rows': 4}),
+            'resolution_photo': forms.FileInput(attrs={'accept': '.jpg,.jpeg,.png'}),
+        }
+
+    def clean_resolution_remarks(self):
+        remarks = self.cleaned_data['resolution_remarks'].strip()
+        if not remarks:
+            raise ValidationError('Completion remarks are required.')
+        return remarks
+
+    def clean_resolution_photo(self):
+        photo = self.cleaned_data.get('resolution_photo')
+        _validate_photo(photo, 'Completion photo')
+        return photo
+
+
+class ReporterVerificationForm(forms.Form):
+    accepted = forms.TypedChoiceField(
+        choices=(('yes', 'Accept the resolution'), ('no', 'It needs more work')),
+        coerce=lambda value: value == 'yes',
+        widget=forms.RadioSelect,
+    )
+    reason = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 3}),
+        help_text='Required if the resolution needs more work.',
+    )
+
+    def clean_reason(self):
+        return self.cleaned_data.get('reason', '').strip()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('accepted') is False and not cleaned_data.get('reason'):
+            self.add_error('reason', 'Explain what still needs attention.')
+        return cleaned_data
+
+
+class ReworkForm(forms.Form):
+    orders = forms.ModelMultipleChoiceField(
+        queryset=WorkOrder.objects.none(),
+        label='Work orders to repeat',
+        widget=forms.CheckboxSelectMultiple,
+    )
+    reason = forms.CharField(widget=forms.Textarea(attrs={'rows': 3}))
+
+    def __init__(self, *args, issue, order_queryset=None, **kwargs):
+        self.issue = issue
+        super().__init__(*args, **kwargs)
+        if order_queryset is None:
+            order_queryset = issue.work_orders.filter(status=WorkOrder.Status.COMPLETED)
+        self.fields['orders'].queryset = order_queryset.select_related('department')
+
+    def clean_reason(self):
+        reason = self.cleaned_data['reason'].strip()
+        if not reason:
+            raise ValidationError('Explain why the selected work must be repeated.')
+        return reason
+
+    def clean_orders(self):
+        orders = self.cleaned_data['orders']
+        if not orders:
+            raise ValidationError('Select at least one completed work order.')
+        if any(order.issue_id != self.issue.pk for order in orders):
+            raise ValidationError('Select work orders from this issue only.')
+        return orders

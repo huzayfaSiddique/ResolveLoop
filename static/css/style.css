@@ -51,4 +51,15 @@ button:hover, .button-link:hover { background: #3730a3; }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; padding: 1.5rem 0; }
 .dashboard-links { display: flex; flex-wrap: wrap; gap: .75rem; }
 .dashboard-links a { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 7px; text-decoration: none; }
+.work-order-section { margin: 1.5rem 0; }
+.work-order-card { margin: .75rem 0; padding: 1rem 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.work-order-card h3 { margin: .25rem 0; }
+.work-order-card p { margin: .35rem 0; }
+.work-order-progress { display: grid; gap: .75rem; padding-left: 1.25rem; }
+.work-order-progress li { padding-left: .25rem; }
+.workflow-form { max-width: 760px; }
+.workflow-form p { margin: .9rem 0; }
+.workflow-form input:not([type="checkbox"]):not([type="radio"]), .workflow-form select, .workflow-form textarea { display: block; width: 100%; max-width: 680px; padding: .6rem .7rem; border: 1px solid #b9c3d2; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
+.workflow-form input[type="checkbox"], .workflow-form input[type="radio"] { margin-right: .4rem; }
+.workflow-form ul.errorlist, .error-note { color: #b42318; }
 @media (max-width: 700px) { .page-shell { grid-template-columns: 1fr; gap: .5rem; padding-top: 1rem; } .sidebar { padding: .25rem 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); } .sidebar p:not(.sidebar-label), .sidebar a { display: none; } .topbar { padding-inline: 1rem; } }

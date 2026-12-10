@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Administration queue{% endblock %}
+{% block content %}
+<header class="page-heading"><p class="eyebrow">SUPER ADMIN</p><h1>Manual review queue</h1><p class="lead">Review pending reports and assign each issue to its responsible department.</p></header>
+<section aria-labelledby="pending-review-heading">
+    <h2 id="pending-review-heading">Pending review ({{ pending_issues|length }})</h2>
+    <div class="issue-list">
+        {% for issue in pending_issues %}
+            <article class="issue-card">
+                <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge">{{ issue.get_severity_display }}</span></div>
+                <h3><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h3>
+                <p>{{ issue.location }} · {{ issue.created_at|date:"M j, Y, P" }}</p>
+                {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
+                <p>{{ issue.description|truncatewords:32 }}</p>
+                <a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>
+            </article>
+        {% empty %}
+            <p class="card">There are no reports waiting for manual review.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

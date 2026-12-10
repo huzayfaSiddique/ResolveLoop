@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Route {{ issue.reference }}{% endblock %}
+{% block content %}
+<header class="page-heading"><p class="eyebrow">MANUAL ROUTING</p><h1>Review {{ issue.reference }}</h1></header>
+<article class="card"><h2>{{ issue.title }}</h2><p>{{ issue.location }} · {{ issue.get_severity_display }}{% if issue.category %} · {{ issue.category.name }}{% endif %}</p><p class="preserve-lines">{{ issue.description }}</p>
+    {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">Review attached photo</a></p>{% endif %}
+    {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Review attached PDF</a></p>{% endif %}
+    <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}<div class="form-actions"><button type="submit">Create department work order</button><a href="{% url 'issues:admin_dashboard' %}">Cancel</a></div></form>
+</article>
+{% endblock %}
