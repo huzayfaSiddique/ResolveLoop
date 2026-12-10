@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Review similar reports{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">REPORTER PORTAL</p>
+    <h1>Check these similar reports</h1>
+    <p class="lead">These are suggestions based on location and wording. They do not prove this is the same incident.</p>
+</section>
+<section class="issue-list" aria-label="Possible duplicate reports">
+    {% for match in duplicates %}
+        <article class="issue-card">
+            <div class="issue-card-heading"><span>{{ match.issue.reference }}</span><span class="status-badge">{{ match.issue.get_status_display }}</span></div>
+            <h2>{{ match.issue.title }}</h2>
+            <p>{{ match.issue.location }} · {{ match.issue.impact_count }} reporting affected</p>
+            {% if match.issue.asset_identifier %}<p>Asset: {{ match.issue.asset_identifier }}</p>{% endif %}
+            <p>Text similarity: {{ match.similarity|floatformat:2 }}{% if match.asset_match %}; asset identifier matches{% else %}; at least one asset identifier is missing, so review carefully{% endif %}.</p>
+            {% if match.is_owner %}
+                <a class="button-link" href="{% url 'issues:issue_detail' match.issue.pk %}">View your existing report</a>
+            {% else %}
+                <form method="post" action="{% url 'issues:issue_vote' match.issue.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="join">
+                    <button type="submit">I'm affected too — join this report</button>
+                </form>
+            {% endif %}
+        </article>
+    {% endfor %}
+</section>
+<section class="card">
+    <h2>Still a different issue?</h2>
+    <p>You can continue. The report form will be validated again before anything is saved.</p>
+    {% if files_were_selected %}<p class="muted">Files selected on the previous step were not uploaded. Choose them again if you want to attach them.</p>{% endif %}
+    <form method="post" action="{% url 'issues:issue_create' %}" enctype="multipart/form-data" class="issue-form">
+        {% csrf_token %}
+        {% for field in duplicate_fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+        <input type="hidden" name="continue_new" value="1">
+        <div class="form-field"><label for="id_photo">Photo (optional)</label><input id="id_photo" type="file" name="photo" accept=".jpg,.jpeg,.png"></div>
+        <div class="form-field"><label for="id_attachment">PDF attachment (optional)</label><input id="id_attachment" type="file" name="attachment" accept=".pdf"></div>
+        <button type="submit">Continue and create a separate report</button>
+    </form>
+</section>
+{% endblock %}

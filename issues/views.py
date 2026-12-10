@@ -6,11 +6,13 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, OuterRef, Q, Subquery
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
@@ -22,14 +24,17 @@ from .forms import (
     DepartmentRequestForm,
     DepartmentTaskFormSet,
     IssueForm,
+    PriorityFilterForm,
     ReporterVerificationForm,
     ReworkForm,
     RequestDecisionForm,
     RoutingForm,
     SearchForm,
     SeverityReviewForm,
+    WorkOrderPriorityFilterForm,
 )
 from .ai_utils import MODEL_ID, classify_departments
+from .intelligence import calculate_priority, find_duplicates, has_urgent_safety_flag
 from .models import Department, Issue, IssueUpdate, WorkOrder
 from .workflow import (
     acknowledge_order,
@@ -44,6 +49,73 @@ from .workflow import (
     start_order,
     verify_issue,
 )
+
+PRIORITY_PAGE_SIZE = 10
+PRIORITY_ISSUE_STATUSES = (
+    Issue.Status.PENDING_REVIEW,
+    Issue.Status.OPEN,
+    Issue.Status.IN_PROGRESS,
+    Issue.Status.REOPENED,
+)
+PRIORITY_WORK_ORDER_PARENT_STATUSES = (
+    Issue.Status.OPEN,
+    Issue.Status.IN_PROGRESS,
+    Issue.Status.AWAITING_VERIFICATION,
+    Issue.Status.REOPENED,
+)
+
+
+def _priority_details(issue, now):
+    details = calculate_priority(
+        issue.severity,
+        issue.impact_count,
+        issue.created_at,
+        now,
+    )
+    details['urgent'] = has_urgent_safety_flag(issue)
+    issue.priority_details = details
+    return details
+
+
+def _rank_priority_items(items, now):
+    for item in items:
+        issue = item.issue if isinstance(item, WorkOrder) else item
+        details = _priority_details(issue, now)
+        if isinstance(item, WorkOrder):
+            item.priority_details = details
+
+    def sort_key(item):
+        issue = item.issue if isinstance(item, WorkOrder) else item
+        details = issue.priority_details
+        return (
+            not details['urgent'],
+            -details['score'],
+            issue.created_at,
+            item.pk,
+        )
+
+    return sorted(items, key=sort_key)
+
+
+def _priority_page(request, items):
+    paginator = Paginator(items, PRIORITY_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+    return page_obj, query_params.urlencode()
+
+
+def _duplicate_review_fields(cleaned_data):
+    """Build safe hidden text values for the second, revalidated create POST."""
+    fields = []
+    for name in ('title', 'description', 'location', 'asset_identifier', 'category', 'severity', 'is_visible'):
+        value = cleaned_data.get(name)
+        if name == 'category':
+            value = value.pk if value else ''
+        elif name == 'is_visible':
+            value = 'on' if value else ''
+        fields.append({'name': name, 'value': value if value is not None else ''})
+    return fields
 
 
 def home(request):
@@ -138,6 +210,20 @@ class IssueCreateView(LoginRequiredMixin, CreateView):
     template_name = 'issues/issue_form.html'
 
     def form_valid(self, form):
+        if self.request.POST.get('continue_new') != '1':
+            duplicates = find_duplicates(
+                self.request.user,
+                form.cleaned_data['title'],
+                form.cleaned_data['description'],
+                form.cleaned_data['location'],
+                form.cleaned_data.get('asset_identifier', ''),
+            )
+            if duplicates:
+                return render(self.request, 'issues/duplicate_review.html', {
+                    'duplicates': duplicates,
+                    'duplicate_fields': _duplicate_review_fields(form.cleaned_data),
+                    'files_were_selected': bool(self.request.FILES),
+                })
         with transaction.atomic():
             self.object = form.save(commit=False)
             self.object.created_by = self.request.user
@@ -392,9 +478,35 @@ def evidence(request, kind, pk):
 def admin_dashboard(request):
     if role_of(request.user) != 'Super Admin':
         return render(request, '403.html', status=403)
-    pending_issues = Issue.objects.filter(
-        status=Issue.Status.PENDING_REVIEW,
-    ).select_related('created_by', 'category').order_by('created_at', 'pk')
+    priority_filter = PriorityFilterForm(request.GET or None)
+    filter_values = {}
+    if priority_filter.is_bound and priority_filter.is_valid():
+        filter_values = priority_filter.cleaned_data
+    priority_issues = Issue.objects.filter(
+        status__in=PRIORITY_ISSUE_STATUSES,
+    ).select_related('created_by', 'category').annotate(
+        non_owner_voter_count=Count(
+            'affected_users',
+            filter=~Q(affected_users__pk=F('created_by_id')),
+            distinct=True,
+        )
+    )
+    if filter_values.get('status'):
+        priority_issues = priority_issues.filter(status=filter_values['status'])
+    if filter_values.get('category'):
+        priority_issues = priority_issues.filter(category=filter_values['category'])
+    if filter_values.get('department'):
+        priority_issues = priority_issues.filter(
+            work_orders__department=filter_values['department'],
+        ).distinct()
+    priority_issues = list(priority_issues)
+    page_obj, filter_query = _priority_page(
+        request,
+        _rank_priority_items(priority_issues, timezone.now()),
+    )
+    awaiting_issues = Issue.objects.filter(
+        status=Issue.Status.AWAITING_VERIFICATION,
+    ).select_related('created_by', 'category').order_by('awaiting_verification_at', 'pk')
     pending_requests = IssueUpdate.objects.filter(
         request_state=IssueUpdate.RequestState.PENDING,
     ).select_related('issue', 'work_order', 'work_order__department', 'actor').order_by('created_at', 'pk')
@@ -402,7 +514,11 @@ def admin_dashboard(request):
         'issue', 'department', 'assigned_to',
     ).order_by('-routed_at', 'pk')
     return render(request, 'issues/admin_dashboard.html', {
-        'pending_issues': pending_issues,
+        'priority_filter': priority_filter,
+        'priority_issues': page_obj.object_list,
+        'page_obj': page_obj,
+        'filter_query': filter_query,
+        'awaiting_issues': awaiting_issues,
         'pending_requests': pending_requests,
         'work_orders': orders,
     })
@@ -412,11 +528,36 @@ def admin_dashboard(request):
 def manager_dashboard(request):
     if role_of(request.user) != MANAGER:
         return render(request, '403.html', status=403)
-    orders = accessible_orders(request.user).select_related(
+    department = request.user.userprofile.department
+    filter_kwargs = {'department_queryset': Department.objects.filter(pk=department.pk)}
+    filter_kwargs['initial'] = {'department': department.pk}
+    priority_filter = WorkOrderPriorityFilterForm(request.GET or None, **filter_kwargs)
+    filter_values = {}
+    if priority_filter.is_bound and priority_filter.is_valid():
+        filter_values = priority_filter.cleaned_data
+    orders = accessible_orders(request.user).filter(
+        issue__status__in=PRIORITY_WORK_ORDER_PARENT_STATUSES,
+    ).select_related(
         'issue', 'issue__created_by', 'issue__category', 'department', 'assigned_to',
     ).annotate(
-        required_order_count=Count('issue__work_orders', filter=~Q(issue__work_orders__status=WorkOrder.Status.CANCELLED), distinct=True),
-        completed_order_count=Count('issue__work_orders', filter=Q(issue__work_orders__status=WorkOrder.Status.COMPLETED), distinct=True),
+        non_owner_voter_count=Count(
+            'issue__affected_users',
+            filter=~Q(issue__affected_users__pk=F('issue__created_by_id')),
+            distinct=True,
+        )
+    )
+    if filter_values.get('status'):
+        orders = orders.filter(status=filter_values['status'])
+    if filter_values.get('category'):
+        orders = orders.filter(issue__category=filter_values['category'])
+    if filter_values.get('department'):
+        orders = orders.filter(department=filter_values['department'])
+    ranked_orders = list(orders.exclude(status=WorkOrder.Status.CANCELLED))
+    for order in ranked_orders:
+        order.issue.non_owner_voter_count = order.non_owner_voter_count
+    page_obj, filter_query = _priority_page(
+        request,
+        _rank_priority_items(ranked_orders, timezone.now()),
     )
     pending_requests = IssueUpdate.objects.filter(
         request_state=IssueUpdate.RequestState.PENDING,
@@ -424,10 +565,10 @@ def manager_dashboard(request):
         work_order__status__in=[WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.COMPLETED],
     ).select_related('issue', 'work_order').order_by('created_at', 'pk')
     return render(request, 'issues/manager_dashboard.html', {
-        'pending_orders': orders.filter(status=WorkOrder.Status.PENDING_ASSIGNMENT),
-        'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
-        'in_progress_orders': orders.filter(status=WorkOrder.Status.IN_PROGRESS),
-        'completed_orders': orders.filter(status=WorkOrder.Status.COMPLETED),
+        'priority_filter': priority_filter,
+        'priority_orders': page_obj.object_list,
+        'page_obj': page_obj,
+        'filter_query': filter_query,
         'pending_requests': pending_requests,
     })
 
@@ -436,16 +577,22 @@ def manager_dashboard(request):
 def worker_dashboard(request):
     if role_of(request.user) != WORKER:
         return render(request, '403.html', status=403)
-    orders = accessible_orders(request.user).filter(assigned_to=request.user).select_related(
+    orders = list(accessible_orders(request.user).filter(assigned_to=request.user).select_related(
         'issue', 'issue__created_by', 'department',
     ).annotate(
-        required_order_count=Count('issue__work_orders', filter=~Q(issue__work_orders__status=WorkOrder.Status.CANCELLED), distinct=True),
-        completed_order_count=Count('issue__work_orders', filter=Q(issue__work_orders__status=WorkOrder.Status.COMPLETED), distinct=True),
-    )
+        non_owner_voter_count=Count(
+            'issue__affected_users',
+            filter=~Q(issue__affected_users__pk=F('issue__created_by_id')),
+            distinct=True,
+        )
+    ))
+    for order in orders:
+        order.issue.non_owner_voter_count = order.non_owner_voter_count
+    ranked_orders = _rank_priority_items(orders, timezone.now())
     return render(request, 'issues/worker_dashboard.html', {
-        'assigned_orders': orders.filter(status=WorkOrder.Status.ASSIGNED),
-        'in_progress_orders': orders.filter(status=WorkOrder.Status.IN_PROGRESS),
-        'completed_orders': orders.filter(status=WorkOrder.Status.COMPLETED),
+        'assigned_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.ASSIGNED],
+        'in_progress_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.IN_PROGRESS],
+        'completed_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.COMPLETED],
     })
 
 

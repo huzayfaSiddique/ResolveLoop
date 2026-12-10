@@ -260,11 +260,19 @@ class AIRoutingWorkflowTests(TestCase):
         self.admin = User.objects.create_superuser(username='ai-admin', password='valid-password-123')
         self.client.force_login(self.reporter)
 
-    def post_issue(self, title='Network outage', severity=Issue.Severity.MEDIUM, *, visible=True):
+    def post_issue(
+        self,
+        title='Network outage',
+        severity=Issue.Severity.MEDIUM,
+        *,
+        visible=True,
+        description='The workstation cannot connect to the network.',
+        location='Main office',
+    ):
         return self.client.post(reverse('issues:issue_create'), {
             'title': title,
-            'description': 'The workstation cannot connect to the network.',
-            'location': 'Main office',
+            'description': description,
+            'location': location,
             'severity': severity,
             'is_visible': 'on' if visible else '',
         })
@@ -342,7 +350,12 @@ class AIRoutingWorkflowTests(TestCase):
         self.assertFalse(failed_issue.work_orders.exists())
 
         with patch('issues.views.classify_departments') as classifier:
-            response = self.post_issue(title='Critical network outage', severity=Issue.Severity.CRITICAL)
+            response = self.post_issue(
+                title='Critical network outage',
+                severity=Issue.Severity.CRITICAL,
+                description='Smoke is coming from the laboratory heating unit.',
+                location='Science laboratory',
+            )
         critical_issue = Issue.objects.latest('pk')
         self.assertEqual(response.status_code, 302)
         self.assertEqual(critical_issue.status, Issue.Status.PENDING_REVIEW)
