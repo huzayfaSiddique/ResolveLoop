@@ -1,6 +1,5 @@
-# Optional Phase 07 local inference dependencies are not pinned here yet.
-# This environment has insufficient available memory to safely install and
-# evaluate facebook/bart-large-mnli. Record exact tested Python, torch, and
-# transformers versions here after running the documented feasibility check on
-# a machine that can load the approved model. Do not enable auto-routing before
-# the real evaluation gate in docs/phase07_ai_evaluation.md passes.
+# Optional Phase 07 inference dependencies are not pinned here.
+# Full precision and CPU int8 BART were evaluated in an isolated environment
+# on 2026-12-10. Both completed the 20-case set but failed the release gate;
+# see docs/phase07_ai_evaluation.md and its per-case reports. No production
+# int8 integration or dependency pins are approved. Keep automatic routing off.

@@ -15,3 +15,12 @@
 - **Decision:** Follow V1.2: major phase plans require explicit approval; after a phase, report evidence and present the next plan without implementing it until approved. The earlier continuous authorization is superseded.
 - **Approval:** Explicit human amendment in AGENTS.md V1.2.
 - **Consequence:** Work stays within the currently approved phase; environment exceptions permit supported substitutes but do not mark unavailable checks passed.
+
+## D-003 — Isolated CPU int8 BART feasibility test
+
+- **Context:** The human asked whether the approved BART model could run with a 3 GiB memory budget, then explicitly approved an int8 feasibility test.
+- **Decision:** Test CPU int8 BART in an isolated temporary environment against the existing Phase 07 evaluation set and routing policy. Do not change the production adapter, approved model, thresholds, AI dependencies or automatic-routing defaults as part of the test.
+- **Rationale:** Measure real memory, inference behavior and the existing safety gate before considering any production integration.
+- **Approval:** Explicit in conversation: “approve an int8 BART feasibility test” (2026-12-10). This authorizes the test only; production adoption remains unapproved.
+- **Result:** Both int8 and full precision BART completed all 20 cases but failed the release gate. Automatic routing remains disabled. See `docs/phase07_ai_evaluation.md` and its per-case reports.
+- **Affected documents:** Phase 07 evaluation report, project state and implementation log. Product specifications and the shared contract are unchanged.
