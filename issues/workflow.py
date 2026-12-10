@@ -77,6 +77,8 @@ def _manager_owns_order(actor, order):
 
 def _worker_owns_order(actor, order):
     _role_required(actor, WORKER)
+    if order.issue.created_by_id == actor.pk:
+        raise PermissionDenied('A reporter cannot perform work on their own issue.')
     if order.assigned_to_id != actor.pk:
         raise PermissionDenied('This work order is not assigned to you.')
 

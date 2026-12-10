@@ -315,6 +315,17 @@ class WorkflowTests(TestCase):
         self.assertEqual(started.started_at, first_timestamp)
         self.assertEqual(self.issue.updates.filter(action='work_started').count(), 1)
 
+    def test_worker_cannot_start_an_order_on_their_own_report(self):
+        self.issue.created_by = self.worker
+        self.issue.save(update_fields=['created_by'])
+        order = self.route()
+        self.acknowledge(order)
+        order = self.assign(order, worker=self.worker_b)
+
+        with self.assertRaises(PermissionDenied):
+            start_order(self.worker, order)
+        self.assertEqual(WorkOrder.objects.get(pk=order.pk).status, WorkOrder.Status.ASSIGNED)
+
     def test_reopened_or_awaiting_issue_requires_valid_parent_state_before_work(self):
         order = self.assigned_order()
         self.issue.status = Issue.Status.REOPENED
