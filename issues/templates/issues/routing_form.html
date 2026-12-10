@@ -3,6 +3,8 @@
 {% block content %}
 <header class="page-heading"><p class="eyebrow">MANUAL ROUTING</p><h1>Review {{ issue.reference }}</h1></header>
 <article class="card"><h2>{{ issue.title }}</h2><p>{{ issue.location }} · {{ issue.get_severity_display }}{% if issue.category %} · {{ issue.category.name }}{% endif %}</p><p class="preserve-lines">{{ issue.description }}</p>
+    {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization’s emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
+    {% if classifier_result.scores %}<section class="card"><h2>AI suggestions</h2><p class="muted">Scores are independent model scores, not calibrated confidence.</p><ul>{% for item in classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul><p>{{ classifier_result.decision.message }}</p></section>{% elif classifier_result.decision.message %}<p class="muted">AI routing: {{ classifier_result.decision.message }}</p>{% endif %}
     {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">Review attached photo</a></p>{% endif %}
     {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Review attached PDF</a></p>{% endif %}
     <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}

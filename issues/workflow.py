@@ -1,8 +1,12 @@
+import math
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.permissions import MANAGER, REPORTER, WORKER, role_of
+from .ai_utils import SAFE_ERROR_CODES
+from .intelligence import REASON_MESSAGES, decide_routing, validate_classifier_scores
 from .models import Department, Issue, IssueUpdate, WorkOrder
 
 MAX_INITIAL_WORK_ORDERS = 10
@@ -95,6 +99,132 @@ def _active_manager_exists(department):
         if role_of(profile.user) == MANAGER:
             return True
     return False
+
+
+def _eligible_ai_departments():
+    return [
+        department
+        for department in Department.objects.filter(is_active=True).order_by('pk')
+        if _active_manager_exists(department)
+    ]
+
+
+def _record_ai_manual_review(issue, classifier_result, decision):
+    issue.classifier_result = classifier_result
+    issue.routing_method = Issue.RoutingMethod.MANUAL_REVIEW
+    issue.save(update_fields=['classifier_result', 'routing_method', 'updated_at'])
+    log_event(
+        issue,
+        None,
+        'ai_manual_review',
+        comment=decision['message'],
+        previous_status=issue.status,
+        new_status=issue.status,
+    )
+
+
+@transaction.atomic
+def apply_ai_routing(issue, classifier_result, *, automatic_enabled=False):
+    """Persist one validated classification and optionally apply one direct route."""
+    current_issue = _locked_issue(issue)
+    if (
+        current_issue.status != Issue.Status.PENDING_REVIEW
+        or current_issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED).exists()
+    ):
+        return {
+            'action': 'manual_review',
+            'reason': 'issue_no_longer_pending',
+            'message': REASON_MESSAGES['issue_no_longer_pending'],
+            'department_id': None,
+        }
+
+    eligible_departments = _eligible_ai_departments()
+    decision = decide_routing(
+        classifier_result,
+        current_issue,
+        {department.pk for department in eligible_departments},
+        enabled=automatic_enabled,
+    )
+    validated_scores = validate_classifier_scores(classifier_result)
+    safe_result = {
+        'model': classifier_result.get('model') if isinstance(classifier_result, dict) else '',
+        'scores': validated_scores or [],
+    }
+    safety_score = classifier_result.get('critical_safety_score') if isinstance(classifier_result, dict) else None
+    if isinstance(safety_score, (int, float)) and not isinstance(safety_score, bool):
+        try:
+            safety_score = float(safety_score)
+        except (OverflowError, ValueError):
+            safety_score = None
+        if safety_score is not None and math.isfinite(safety_score) and 0 <= safety_score <= 1:
+            safe_result['critical_safety_score'] = safety_score
+    error_code = classifier_result.get('error') if isinstance(classifier_result, dict) else None
+    if error_code:
+        safe_result['error'] = (
+            error_code if isinstance(error_code, str) and error_code in SAFE_ERROR_CODES
+            else 'classifier_failed'
+        )
+    elif validated_scores is None:
+        safe_result['error'] = 'invalid_model_response'
+    safe_result['decision'] = decision
+
+    if decision['action'] != 'auto_route':
+        _record_ai_manual_review(current_issue, safe_result, decision)
+        if isinstance(issue, Issue):
+            _copy_fields(issue, current_issue, ['classifier_result', 'routing_method', 'updated_at'])
+        return decision
+
+    try:
+        department = Department.objects.select_for_update().get(
+            pk=decision['department_id'], is_active=True,
+        )
+    except Department.DoesNotExist:
+        decision = {
+            'action': 'manual_review',
+            'reason': 'department_unavailable',
+            'message': REASON_MESSAGES['department_unavailable'],
+            'department_id': None,
+        }
+        safe_result['decision'] = decision
+        _record_ai_manual_review(current_issue, safe_result, decision)
+        return decision
+    if not _active_manager_exists(department):
+        decision = {
+            'action': 'manual_review',
+            'reason': 'department_unavailable',
+            'message': REASON_MESSAGES['department_unavailable'],
+            'department_id': None,
+        }
+        safe_result['decision'] = decision
+        _record_ai_manual_review(current_issue, safe_result, decision)
+        return decision
+
+    previous_status = current_issue.status
+    order = WorkOrder.objects.create(
+        issue=current_issue,
+        department=department,
+        task_description=f'Review and resolve the reported issue: {current_issue.title}',
+        status=WorkOrder.Status.PENDING_ASSIGNMENT,
+        routed_at=timezone.now(),
+    )
+    current_issue.status = Issue.Status.OPEN
+    current_issue.routing_method = Issue.RoutingMethod.AI_DIRECT
+    current_issue.classifier_result = safe_result
+    current_issue.save(update_fields=[
+        'status', 'routing_method', 'classifier_result', 'updated_at',
+    ])
+    log_event(
+        current_issue,
+        None,
+        'ai_direct',
+        work_order=order,
+        comment=decision['message'],
+        previous_status=previous_status,
+        new_status=current_issue.status,
+    )
+    if isinstance(issue, Issue):
+        _copy_fields(issue, current_issue, ['status', 'routing_method', 'classifier_result', 'updated_at'])
+    return decision
 
 
 @transaction.atomic

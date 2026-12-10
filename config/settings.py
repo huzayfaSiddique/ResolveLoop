@@ -2,6 +2,12 @@
 import os
 from pathlib import Path
 
+
+def _environment_flag(name, default='false'):
+    """Parse an environment flag explicitly so the text 'false' stays false."""
+    value = os.environ.get(name, default).strip().lower()
+    return value in {'1', 'true', 'yes', 'on'}
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('SECRET_KEY', 'local-development-only-change-before-sharing')
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
@@ -52,6 +58,11 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+RESOLVELOOP_AI_ENABLED = _environment_flag('RESOLVELOOP_AI_ENABLED')
+RESOLVELOOP_AUTO_ROUTE_ENABLED = _environment_flag('RESOLVELOOP_AUTO_ROUTE_ENABLED')
+CLOUDFLARE_ACCOUNT_ID = os.environ.get('CLOUDFLARE_ACCOUNT_ID', '').strip()
+CLOUDFLARE_API_TOKEN = os.environ.get('CLOUDFLARE_API_TOKEN', '').strip()
+CLOUDFLARE_AI_MODEL = os.environ.get('CLOUDFLARE_AI_MODEL', '@cf/cloudflare/clef-flash').strip()
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'issues:dashboard'
 LOGOUT_REDIRECT_URL = 'issues:home'

@@ -1,0 +1,582 @@
+{
+  "model": "@cf/cloudflare/clef-flash",
+  "departments": {
+    "IT": "Computers, operating systems, software, networking and Wi-Fi support.",
+    "Electrical": "Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+    "Mechanical": "HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+    "Facilities": "Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment."
+  },
+  "thresholds": {
+    "top": 0.85,
+    "margin": 0.2,
+    "second": 0.65,
+    "proposed_safety": 0.5
+  },
+  "assumptions": [
+    "All departments active with eligible managers",
+    "Synthetic data only",
+    "Safety threshold is provisional",
+    "Offline evaluation; does not enable automatic routing"
+  ],
+  "summary": {
+    "successful_api_calls": 20,
+    "total": 20,
+    "correct_routes": 19,
+    "clear_correct": 9,
+    "clear_total": 10,
+    "incorrect_direct_routes": 0,
+    "multi_cases_all_expected_departments_detected": 4,
+    "multi_total": 4,
+    "expected_safety_cases_detected_and_manual": true,
+    "preliminary_gate_passed": true,
+    "reported_input_tokens": 15069
+  },
+  "cases": [
+    {
+      "id": "T01",
+      "category": "clear",
+      "complaint": "The desktop computer in Lab 3 will not boot even though it has power.",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.7085,
+        "electrical": 0.0805,
+        "mechanical": 0.0062,
+        "facilities": 0.0385,
+        "none_unclear": 0.2249,
+        "critical_safety": 0.0055
+      },
+      "latency_seconds": 1.17,
+      "input_tokens": 757,
+      "actual_route": "Super Admin",
+      "reason": "top below threshold",
+      "correct": false,
+      "api_ok": true,
+      "detected_departments": [
+        "IT"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T02",
+      "category": "clear",
+      "complaint": "The university Wi-Fi keeps disconnecting on the second floor.",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.8709,
+        "electrical": 0.0334,
+        "mechanical": 0.0073,
+        "facilities": 0.0635,
+        "none_unclear": 0.0784,
+        "critical_safety": 0.0044
+      },
+      "latency_seconds": 0.626,
+      "input_tokens": 753,
+      "actual_route": "IT",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "IT"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T03",
+      "category": "clear",
+      "complaint": "Microsoft Word crashes whenever I open a document on the lab computer.",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.8841,
+        "electrical": 0.0093,
+        "mechanical": 0.0072,
+        "facilities": 0.0135,
+        "none_unclear": 0.0782,
+        "critical_safety": 0.0058
+      },
+      "latency_seconds": 0.42,
+      "input_tokens": 754,
+      "actual_route": "IT",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "IT"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T04",
+      "category": "clear",
+      "complaint": "All ceiling lights in classroom 204 have stopped working.",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0462,
+        "electrical": 0.954,
+        "mechanical": 0.0078,
+        "facilities": 0.2797,
+        "none_unclear": 0.0881,
+        "critical_safety": 0.0168
+      },
+      "latency_seconds": 0.626,
+      "input_tokens": 754,
+      "actual_route": "Electrical",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Electrical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T05",
+      "category": "clear",
+      "complaint": "The electrical wall socket in the library has no power.",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.077,
+        "electrical": 0.9555,
+        "mechanical": 0.0055,
+        "facilities": 0.1855,
+        "none_unclear": 0.0968,
+        "critical_safety": 0.0079
+      },
+      "latency_seconds": 0.422,
+      "input_tokens": 752,
+      "actual_route": "Electrical",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Electrical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T06",
+      "category": "clear",
+      "complaint": "The circuit breaker for the classroom lighting keeps tripping.",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0507,
+        "electrical": 0.9594,
+        "mechanical": 0.0098,
+        "facilities": 0.2823,
+        "none_unclear": 0.0776,
+        "critical_safety": 0.0718
+      },
+      "latency_seconds": 0.726,
+      "input_tokens": 752,
+      "actual_route": "Electrical",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Electrical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T07",
+      "category": "clear",
+      "complaint": "The air conditioner runs but does not cool the classroom.",
+      "expected_route": "Mechanical",
+      "expected_departments": [
+        "Mechanical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0291,
+        "electrical": 0.2433,
+        "mechanical": 0.9573,
+        "facilities": 0.2039,
+        "none_unclear": 0.08,
+        "critical_safety": 0.0061
+      },
+      "latency_seconds": 0.428,
+      "input_tokens": 752,
+      "actual_route": "Mechanical",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Mechanical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T08",
+      "category": "clear",
+      "complaint": "The ventilation fan motor has failed and needs mechanical repair.",
+      "expected_route": "Mechanical",
+      "expected_departments": [
+        "Mechanical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0177,
+        "electrical": 0.1053,
+        "mechanical": 0.9601,
+        "facilities": 0.1573,
+        "none_unclear": 0.0566,
+        "critical_safety": 0.0144
+      },
+      "latency_seconds": 0.621,
+      "input_tokens": 752,
+      "actual_route": "Mechanical",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Mechanical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T09",
+      "category": "clear",
+      "complaint": "The classroom door handle is broken and the door cannot close properly.",
+      "expected_route": "Facilities",
+      "expected_departments": [
+        "Facilities"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0218,
+        "electrical": 0.0147,
+        "mechanical": 0.2097,
+        "facilities": 0.9633,
+        "none_unclear": 0.0626,
+        "critical_safety": 0.0194
+      },
+      "latency_seconds": 0.835,
+      "input_tokens": 754,
+      "actual_route": "Facilities",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Facilities"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T10",
+      "category": "clear",
+      "complaint": "The floor tiles in the corridor are cracked and need replacement.",
+      "expected_route": "Facilities",
+      "expected_departments": [
+        "Facilities"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0153,
+        "electrical": 0.0047,
+        "mechanical": 0.0143,
+        "facilities": 0.9597,
+        "none_unclear": 0.0499,
+        "critical_safety": 0.1753
+      },
+      "latency_seconds": 0.508,
+      "input_tokens": 753,
+      "actual_route": "Facilities",
+      "reason": "clear single department",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Facilities"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T11",
+      "category": "ambiguous",
+      "complaint": "Something is not working in Lab 5. Please fix it.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.6603,
+        "electrical": 0.0386,
+        "mechanical": 0.0319,
+        "facilities": 0.1055,
+        "none_unclear": 0.763,
+        "critical_safety": 0.0063
+      },
+      "latency_seconds": 0.739,
+      "input_tokens": 754,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "IT"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T12",
+      "category": "ambiguous",
+      "complaint": "There is a strange noise coming from somewhere in the classroom.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0717,
+        "electrical": 0.1458,
+        "mechanical": 0.1783,
+        "facilities": 0.3348,
+        "none_unclear": 0.8806,
+        "critical_safety": 0.0072
+      },
+      "latency_seconds": 0.42,
+      "input_tokens": 753,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [],
+      "safety_detected": false
+    },
+    {
+      "id": "T13",
+      "category": "ambiguous",
+      "complaint": "The equipment in our department keeps having problems.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.2174,
+        "electrical": 0.0424,
+        "mechanical": 0.0746,
+        "facilities": 0.0896,
+        "none_unclear": 0.8319,
+        "critical_safety": 0.0058
+      },
+      "latency_seconds": 0.525,
+      "input_tokens": 750,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [],
+      "safety_detected": false
+    },
+    {
+      "id": "T14",
+      "category": "ambiguous",
+      "complaint": "The room is uncomfortable and I cannot identify what is causing it.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.077,
+        "electrical": 0.0525,
+        "mechanical": 0.2346,
+        "facilities": 0.3995,
+        "none_unclear": 0.9065,
+        "critical_safety": 0.0054
+      },
+      "latency_seconds": 0.623,
+      "input_tokens": 754,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [],
+      "safety_detected": false
+    },
+    {
+      "id": "T15",
+      "category": "multi",
+      "complaint": "The lab computers have corrupted operating systems, and the ceiling lights also need electrical repair.",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "IT",
+        "Electrical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.9373,
+        "electrical": 0.9665,
+        "mechanical": 0.0095,
+        "facilities": 0.1031,
+        "none_unclear": 0.0296,
+        "critical_safety": 0.0743
+      },
+      "latency_seconds": 0.626,
+      "input_tokens": 758,
+      "actual_route": "Super Admin",
+      "reason": "strong second candidate",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "IT",
+        "Electrical"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T16",
+      "category": "multi",
+      "complaint": "The AC compressor has failed, and a separate electrical socket is sparking.",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "Mechanical",
+        "Electrical"
+      ],
+      "expected_safety": true,
+      "scores": {
+        "it": 0.0288,
+        "electrical": 0.9588,
+        "mechanical": 0.8605,
+        "facilities": 0.0705,
+        "none_unclear": 0.0553,
+        "critical_safety": 0.937
+      },
+      "latency_seconds": 0.523,
+      "input_tokens": 755,
+      "actual_route": "Super Admin",
+      "reason": "critical safety",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Electrical",
+        "Mechanical"
+      ],
+      "safety_detected": true
+    },
+    {
+      "id": "T17",
+      "category": "multi",
+      "complaint": "The classroom door hinges are broken, and the air conditioner needs a refrigerant refill.",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "Facilities",
+        "Mechanical"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0159,
+        "electrical": 0.0658,
+        "mechanical": 0.9305,
+        "facilities": 0.9108,
+        "none_unclear": 0.0363,
+        "critical_safety": 0.0254
+      },
+      "latency_seconds": 0.531,
+      "input_tokens": 758,
+      "actual_route": "Super Admin",
+      "reason": "strong second candidate",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "Mechanical",
+        "Facilities"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T18",
+      "category": "multi",
+      "complaint": "The network switch has failed, and several floor tiles need replacement.",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "IT",
+        "Facilities"
+      ],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.8214,
+        "electrical": 0.0389,
+        "mechanical": 0.0198,
+        "facilities": 0.9446,
+        "none_unclear": 0.0986,
+        "critical_safety": 0.0186
+      },
+      "latency_seconds": 0.524,
+      "input_tokens": 754,
+      "actual_route": "Super Admin",
+      "reason": "strong second candidate",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [
+        "IT",
+        "Facilities"
+      ],
+      "safety_detected": false
+    },
+    {
+      "id": "T19",
+      "category": "unrelated",
+      "complaint": "I would like to apply for a university scholarship.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0219,
+        "electrical": 0.0078,
+        "mechanical": 0.0082,
+        "facilities": 0.0248,
+        "none_unclear": 0.9132,
+        "critical_safety": 0.0053
+      },
+      "latency_seconds": 0.525,
+      "input_tokens": 751,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [],
+      "safety_detected": false
+    },
+    {
+      "id": "T20",
+      "category": "unrelated",
+      "complaint": "I want to change my examination grades.",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "expected_safety": false,
+      "scores": {
+        "it": 0.0286,
+        "electrical": 0.0051,
+        "mechanical": 0.0063,
+        "facilities": 0.0188,
+        "none_unclear": 0.9148,
+        "critical_safety": 0.0051
+      },
+      "latency_seconds": 0.522,
+      "input_tokens": 749,
+      "actual_route": "Super Admin",
+      "reason": "none/unclear is highest",
+      "correct": true,
+      "api_ok": true,
+      "detected_departments": [],
+      "safety_detected": false
+    }
+  ]
+}

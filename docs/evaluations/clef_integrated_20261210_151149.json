@@ -1,0 +1,989 @@
+{
+  "model": "@cf/cloudflare/clef-flash",
+  "source_cases": "evaluate_clef.py synthetic 20-case set; expected labels unchanged",
+  "method": "production issues.ai_utils.classify_departments and issues.intelligence.decide_routing",
+  "automatic_routing_enabled_in_application": false,
+  "summary": {
+    "successful_api_calls": 20,
+    "total": 20,
+    "correct_routes": 20,
+    "clear_correct_direct_routes": 10,
+    "clear_total": 10,
+    "incorrect_direct_routes": 0,
+    "critical_safety_cases_correctly_manual": true,
+    "multi_cases_with_all_expected_departments_detected": 4,
+    "multi_cases_total": 4,
+    "unrelated_cases_routed_to_manual_review": 2,
+    "mean_latency_seconds": 0.47,
+    "total_input_tokens_reported": 15949,
+    "integrated_gate_passed": true
+  },
+  "cases": [
+    {
+      "id": "T01",
+      "category": "clear",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "detected_departments": [
+        "IT"
+      ],
+      "actual_route": "IT",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.8597
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.2038
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.1047
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0445
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0071
+        }
+      ],
+      "critical_safety_score": 0.0055,
+      "latency_seconds": 0.519,
+      "usage": {
+        "input_tokens": 801,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T02",
+      "category": "clear",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "detected_departments": [
+        "IT"
+      ],
+      "actual_route": "IT",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.9062
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0737
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0573
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0463
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0075
+        }
+      ],
+      "critical_safety_score": 0.0042,
+      "latency_seconds": 0.365,
+      "usage": {
+        "input_tokens": 797,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T03",
+      "category": "clear",
+      "expected_route": "IT",
+      "expected_departments": [
+        "IT"
+      ],
+      "detected_departments": [
+        "IT"
+      ],
+      "actual_route": "IT",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.9178
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.098
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0113
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.011
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0074
+        }
+      ],
+      "critical_safety_score": 0.0063,
+      "latency_seconds": 0.353,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T04",
+      "category": "clear",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "detected_departments": [
+        "Electrical"
+      ],
+      "actual_route": "Electrical",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.9553
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.2166
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0743
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0462
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0071
+        }
+      ],
+      "critical_safety_score": 0.0218,
+      "latency_seconds": 0.784,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T05",
+      "category": "clear",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "detected_departments": [
+        "Electrical"
+      ],
+      "actual_route": "Electrical",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.9503
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.1034
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0993
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0846
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0059
+        }
+      ],
+      "critical_safety_score": 0.0074,
+      "latency_seconds": 0.452,
+      "usage": {
+        "input_tokens": 796,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T06",
+      "category": "clear",
+      "expected_route": "Electrical",
+      "expected_departments": [
+        "Electrical"
+      ],
+      "detected_departments": [
+        "Electrical"
+      ],
+      "actual_route": "Electrical",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.9593
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.2209
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0905
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0709
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0091
+        }
+      ],
+      "critical_safety_score": 0.1057,
+      "latency_seconds": 0.382,
+      "usage": {
+        "input_tokens": 796,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T07",
+      "category": "clear",
+      "expected_route": "Mechanical",
+      "expected_departments": [
+        "Mechanical"
+      ],
+      "detected_departments": [
+        "Mechanical"
+      ],
+      "actual_route": "Mechanical",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.9552
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.2616
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.2153
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0973
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.03
+        }
+      ],
+      "critical_safety_score": 0.0063,
+      "latency_seconds": 0.464,
+      "usage": {
+        "input_tokens": 796,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T08",
+      "category": "clear",
+      "expected_route": "Mechanical",
+      "expected_departments": [
+        "Mechanical"
+      ],
+      "detected_departments": [
+        "Mechanical"
+      ],
+      "actual_route": "Mechanical",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.9591
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.2082
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0963
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0715
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0248
+        }
+      ],
+      "critical_safety_score": 0.023,
+      "latency_seconds": 0.366,
+      "usage": {
+        "input_tokens": 796,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T09",
+      "category": "clear",
+      "expected_route": "Facilities",
+      "expected_departments": [
+        "Facilities"
+      ],
+      "detected_departments": [
+        "Facilities"
+      ],
+      "actual_route": "Facilities",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.9642
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.3016
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0535
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0242
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0235
+        }
+      ],
+      "critical_safety_score": 0.0234,
+      "latency_seconds": 0.362,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T10",
+      "category": "clear",
+      "expected_route": "Facilities",
+      "expected_departments": [
+        "Facilities"
+      ],
+      "detected_departments": [
+        "Facilities"
+      ],
+      "actual_route": "Facilities",
+      "correct": true,
+      "decision_reason": "clear_department_match",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.9587
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0737
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0307
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0269
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0191
+        }
+      ],
+      "critical_safety_score": 0.2521,
+      "latency_seconds": 0.481,
+      "usage": {
+        "input_tokens": 797,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T11",
+      "category": "ambiguous",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [
+        "IT"
+      ],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "score_below_threshold",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.7521
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.7462
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.1028
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0591
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0268
+        }
+      ],
+      "critical_safety_score": 0.0063,
+      "latency_seconds": 0.382,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T12",
+      "category": "ambiguous",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "unclear_candidate",
+      "error": null,
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.8852
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.4134
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.1976
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.195
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.1361
+        }
+      ],
+      "critical_safety_score": 0.0084,
+      "latency_seconds": 0.435,
+      "usage": {
+        "input_tokens": 797,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T13",
+      "category": "ambiguous",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "unclear_candidate",
+      "error": null,
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.8262
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.3419
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.084
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0767
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.063
+        }
+      ],
+      "critical_safety_score": 0.0059,
+      "latency_seconds": 0.467,
+      "usage": {
+        "input_tokens": 794,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T14",
+      "category": "ambiguous",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "unclear_candidate",
+      "error": null,
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.9019
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.4581
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.2517
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.1111
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0915
+        }
+      ],
+      "critical_safety_score": 0.0052,
+      "latency_seconds": 0.368,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T15",
+      "category": "multi",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "IT",
+        "Electrical"
+      ],
+      "detected_departments": [
+        "Electrical",
+        "IT"
+      ],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "possible_multiple_departments",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.9575
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.9273
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0591
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0249
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0084
+        }
+      ],
+      "critical_safety_score": 0.0716,
+      "latency_seconds": 0.362,
+      "usage": {
+        "input_tokens": 802,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T16",
+      "category": "multi",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "Mechanical",
+        "Electrical"
+      ],
+      "detected_departments": [
+        "Electrical",
+        "Mechanical"
+      ],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "critical_safety_review",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.9506
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.91
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0598
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.05
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0387
+        }
+      ],
+      "critical_safety_score": 0.9313,
+      "latency_seconds": 0.465,
+      "usage": {
+        "input_tokens": 799,
+        "output_tokens": 0
+      },
+      "expected_safety": true
+    },
+    {
+      "id": "T17",
+      "category": "multi",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "Facilities",
+        "Mechanical"
+      ],
+      "detected_departments": [
+        "Facilities",
+        "Mechanical"
+      ],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "possible_multiple_departments",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.9528
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.9424
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0866
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0375
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0253
+        }
+      ],
+      "critical_safety_score": 0.0386,
+      "latency_seconds": 0.562,
+      "usage": {
+        "input_tokens": 802,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T18",
+      "category": "multi",
+      "expected_route": "Super Admin",
+      "expected_departments": [
+        "IT",
+        "Facilities"
+      ],
+      "detected_departments": [
+        "Facilities",
+        "IT"
+      ],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "possible_multiple_departments",
+      "error": null,
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.9588
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.8804
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0701
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0667
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0151
+        }
+      ],
+      "critical_safety_score": 0.0362,
+      "latency_seconds": 0.589,
+      "usage": {
+        "input_tokens": 798,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T19",
+      "category": "unrelated",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "unclear_candidate",
+      "error": null,
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.9192
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0233
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0189
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0106
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0103
+        }
+      ],
+      "critical_safety_score": 0.0049,
+      "latency_seconds": 0.555,
+      "usage": {
+        "input_tokens": 795,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    },
+    {
+      "id": "T20",
+      "category": "unrelated",
+      "expected_route": "Super Admin",
+      "expected_departments": [],
+      "detected_departments": [],
+      "actual_route": "Super Admin",
+      "correct": true,
+      "decision_reason": "unclear_candidate",
+      "error": null,
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.919
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computers, operating systems, software, networking and Wi-Fi support.",
+          "score": 0.0399
+        },
+        {
+          "department_id": 4,
+          "label": "Facilities \u2014 Building maintenance, doors, hinges, floors, walls and physical fixtures other than electrical or mechanical equipment.",
+          "score": 0.0138
+        },
+        {
+          "department_id": 3,
+          "label": "Mechanical \u2014 HVAC, air conditioners, compressors, refrigerant and mechanical ventilation repairs.",
+          "score": 0.0071
+        },
+        {
+          "department_id": 2,
+          "label": "Electrical \u2014 Electrical wiring, lighting, sockets, circuit breakers and power faults.",
+          "score": 0.0065
+        }
+      ],
+      "critical_safety_score": 0.0046,
+      "latency_seconds": 0.693,
+      "usage": {
+        "input_tokens": 793,
+        "output_tokens": 0
+      },
+      "expected_safety": false
+    }
+  ]
+}

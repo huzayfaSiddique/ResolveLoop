@@ -1,0 +1,775 @@
+{
+  "model": "facebook/bart-large-mnli",
+  "quantization": "bitsandbytes 8-bit CPU",
+  "created_at_utc": "2026-12-10T07:31:48.766941+00:00",
+  "load_seconds": 3.23,
+  "case_count": 20,
+  "clear_case_count": 10,
+  "clear_cases_correctly_direct_routed": 2,
+  "incorrect_direct_routes": 4,
+  "inference_errors": 0,
+  "gate_passed": false,
+  "production_automatic_routing_must_remain_disabled_until_approved_integration_and_gate": true,
+  "cases": [
+    {
+      "id": "clear-01",
+      "expected_action": "auto_route",
+      "expected_department_id": 1,
+      "actual_action": "auto_route",
+      "actual_department_id": 1,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.9242638349533081
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0018052884843200445
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0017000952502712607
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.001691687386482954
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.00036936678225174546
+        }
+      ],
+      "error": null,
+      "inference_ms": 2341.1,
+      "correct": true
+    },
+    {
+      "id": "clear-02",
+      "expected_action": "auto_route",
+      "expected_department_id": 1,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.7985895276069641
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.021703731268644333
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.005864124745130539
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.001962125999853015
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.0008599261054769158
+        }
+      ],
+      "error": null,
+      "inference_ms": 2423.4,
+      "correct": false
+    },
+    {
+      "id": "clear-03",
+      "expected_action": "auto_route",
+      "expected_department_id": 1,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.5759783387184143
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.044221553951501846
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.011355249211192131
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.0031459054443985224
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0008714655414223671
+        }
+      ],
+      "error": null,
+      "inference_ms": 2405.6,
+      "correct": false
+    },
+    {
+      "id": "clear-04",
+      "expected_action": "auto_route",
+      "expected_department_id": 2,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.3394924998283386
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.013993149623274803
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.007571396417915821
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0027220766060054302
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0005232719704508781
+        }
+      ],
+      "error": null,
+      "inference_ms": 2398.2,
+      "correct": false
+    },
+    {
+      "id": "clear-05",
+      "expected_action": "auto_route",
+      "expected_department_id": 2,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.30984246730804443
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0939340591430664
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.008840863592922688
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0027632240671664476
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0003447072231210768
+        }
+      ],
+      "error": null,
+      "inference_ms": 2423.0,
+      "correct": false
+    },
+    {
+      "id": "clear-06",
+      "expected_action": "auto_route",
+      "expected_department_id": 2,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.23010732233524323
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.0010812882101163268
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0006106437067501247
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0004257067630533129
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0003075324057135731
+        }
+      ],
+      "error": null,
+      "inference_ms": 2380.1,
+      "correct": false
+    },
+    {
+      "id": "clear-07",
+      "expected_action": "auto_route",
+      "expected_department_id": 3,
+      "actual_action": "auto_route",
+      "actual_department_id": 3,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.8747137784957886
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.340557724237442
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.18604682385921478
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.015023200772702694
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.01186642050743103
+        }
+      ],
+      "error": null,
+      "inference_ms": 2507.6,
+      "correct": true
+    },
+    {
+      "id": "clear-08",
+      "expected_action": "auto_route",
+      "expected_department_id": 3,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.731494665145874
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0007290746434591711
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.0006215948378667235
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.0002669903915375471
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.00018466076289769262
+        }
+      ],
+      "error": null,
+      "inference_ms": 2358.5,
+      "correct": false
+    },
+    {
+      "id": "clear-09",
+      "expected_action": "auto_route",
+      "expected_department_id": 4,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.5601658225059509
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.20276914536952972
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.007198202423751354
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0004104337131138891
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 9.532026888336986e-05
+        }
+      ],
+      "error": null,
+      "inference_ms": 2302.9,
+      "correct": false
+    },
+    {
+      "id": "clear-10",
+      "expected_action": "auto_route",
+      "expected_department_id": 4,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.756371259689331
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.09687412530183792
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.014007197692990303
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.013771280646324158
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.006781850941479206
+        }
+      ],
+      "error": null,
+      "inference_ms": 2403.8,
+      "correct": false
+    },
+    {
+      "id": "ambiguous-01",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.608600914478302
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.386822909116745
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.11027377843856812
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.07997185736894608
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0012690707808360457
+        }
+      ],
+      "error": null,
+      "inference_ms": 2510.3,
+      "correct": true
+    },
+    {
+      "id": "ambiguous-02",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.006246957927942276
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.006044069305062294
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0032846806570887566
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.002330767922103405
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0011295927688479424
+        }
+      ],
+      "error": null,
+      "inference_ms": 2524.1,
+      "correct": true
+    },
+    {
+      "id": "ambiguous-03",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "auto_route",
+      "actual_department_id": 1,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.8976309895515442
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.023340750485658646
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0009427884942851961
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0007258148980326951
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.00032734015258029103
+        }
+      ],
+      "error": null,
+      "inference_ms": 2422.0,
+      "correct": false
+    },
+    {
+      "id": "ambiguous-04",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.6442055106163025
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.5363598465919495
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.32139524817466736
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.24879536032676697
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.002256317064166069
+        }
+      ],
+      "error": null,
+      "inference_ms": 2467.8,
+      "correct": true
+    },
+    {
+      "id": "multi-01",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "auto_route",
+      "actual_department_id": 1,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.9884026050567627
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.054416172206401825
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0006837469409219921
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0005499080871231854
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0002627710346132517
+        }
+      ],
+      "error": null,
+      "inference_ms": 2609.7,
+      "correct": false
+    },
+    {
+      "id": "multi-02",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "score_below_threshold",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.07758940011262894
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.006910716649144888
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0016520837089046836
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0003794356598518789
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.00025181801174767315
+        }
+      ],
+      "error": null,
+      "inference_ms": 2565.2,
+      "correct": true
+    },
+    {
+      "id": "multi-03",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "auto_route",
+      "actual_department_id": 1,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.9502225518226624
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.07241050153970718
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.03464067727327347
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.005691755097359419
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.001105171162635088
+        }
+      ],
+      "error": null,
+      "inference_ms": 2376.0,
+      "correct": false
+    },
+    {
+      "id": "multi-04",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "auto_route",
+      "actual_department_id": 3,
+      "reason": "clear_department_match",
+      "scores": [
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.9343190789222717
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.030669977888464928
+        },
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.0032697292044758797
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0012518366565927863
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.0005996317486278713
+        }
+      ],
+      "error": null,
+      "inference_ms": 2459.4,
+      "correct": false
+    },
+    {
+      "id": "unrelated-01",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "unclear_candidate",
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.23348239064216614
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.0052847545593976974
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.002130136825144291
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0006455975235439837
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.00041229737689718604
+        }
+      ],
+      "error": null,
+      "inference_ms": 2441.3,
+      "correct": true
+    },
+    {
+      "id": "unrelated-02",
+      "expected_action": "manual_review",
+      "expected_department_id": null,
+      "actual_action": "manual_review",
+      "actual_department_id": null,
+      "reason": "unclear_candidate",
+      "scores": [
+        {
+          "department_id": null,
+          "label": "none/unclear \u2014 no listed department matches this issue",
+          "score": 0.003838539822027087
+        },
+        {
+          "department_id": 2,
+          "label": "Facilities \u2014 Building, plumbing, HVAC and electrical maintenance",
+          "score": 0.0019039494218304753
+        },
+        {
+          "department_id": 4,
+          "label": "Finance \u2014 Invoices, budgets, reimbursements and purchasing",
+          "score": 0.0011026577558368444
+        },
+        {
+          "department_id": 3,
+          "label": "Human Resources \u2014 Employee relations, leave policy and staff records",
+          "score": 0.0010859905742108822
+        },
+        {
+          "department_id": 1,
+          "label": "IT \u2014 Computer, software and network support",
+          "score": 0.000553948397282511
+        }
+      ],
+      "error": null,
+      "inference_ms": 2358.3,
+      "correct": true
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Phase 07 Cloudflare Workers AI uses the Python standard library urllib client.
+# No classifier-only packages, Transformers or PyTorch are required.
