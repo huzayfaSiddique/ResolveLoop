@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">ACCOUNT</p><h1>Your ResolveLoop dashboard</h1></section>
+<section class="card">
+    {% if role %}<h2>{{ role }}</h2><p>Welcome, {{ user.get_username }}.</p>{% else %}<h2>Account needs review</h2><p>An administrator must check your role and department setup.</p>{% endif %}
+    <p>Issue and work management tools will appear here as those project phases are implemented.</p>
+</section>
+{% endblock %}
