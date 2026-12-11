@@ -2,6 +2,8 @@
 
 **Issues In. Solutions Out.** ResolveLoop is a Django semester MVP for organizational issue reporting and resolution. Current implementation includes authenticated issue submission and tracking, visibility-aware browsing, duplicate suggestions with an explicit join-or-continue choice, community impact votes, explainable dynamic priority boards, read-only exception monitoring and scoped analytics, protected evidence, bounded multi-department manual routing, independent work-order progress, manager transfer/collaboration/capacity requests, admin review, worker completion, reporter verification, and explicit rework. Phase 07 uses Cloudflare Workers AI Clef-flash for optional issue classification; automatic routing remains disabled until the integrated evaluation gate passes.
 
+The interface uses Django templates and responsive vanilla CSS across public pages, Reporter flows and operational workspaces. It keeps the report-to-verification journey visible, with clear role entry points, status context and accessible form errors. It adds no frontend framework or remote asset dependency. See [`docs/FRONTEND_UPGRADE_SPEC.md`](docs/FRONTEND_UPGRADE_SPEC.md) for the Phase 11 design and capability map.
+
 ## Setup
 
 Requires Python 3.10+. From the project root:

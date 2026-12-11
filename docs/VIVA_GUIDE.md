@@ -1,5 +1,29 @@
 # Viva guide
 
+## Phase 11 — Frontend experience
+
+- **Course mapping:** Lecture 02 covers template inheritance, includes, named URLs and static CSS; Lecture 04 covers Django forms, validation, POST and CSRF; Lecture 05 covers authenticated identity and roles. The redesign stays in DTL/HTML/CSS, with no JS runtime or frontend framework.
+- **Shared shell:** `templates/base.html` supplies the skip link, shared header, navigation, quick links, main landmark, messages and footer. `templates/partials/navbar.html` uses existing role/group data only to show convenient links; view/workflow authorization still runs server-side.
+- **Presentation system:** `static/css/style.css` defines color/type tokens and shared layouts for public pages, account forms, dashboards, cards, status labels, tables, workflow forms and responsive breakpoints. CSS-only hero artwork avoids external image/font requests. `prefers-reduced-motion` disables nonessential transitions.
+- **Page intent:** Landing explains report → coordinate → verify. Signup explains new accounts receive Reporter access and operational roles come from administrators. Login helps returning users continue. Reporter/community pages emphasize visibility, impact, progress and reporter verification. Admin/Manager/Worker pages foreground their existing queues and decisions.
+- **Form errors:** `templates/partials/form_errors.html` links each field error to its rendered control ID. Django's field-level errors remain beside fields, preserving bound values and validation behavior. Message roles distinguish alert errors from status messages.
+- **Worker progress:** `worker_dashboard()` adds read-only `Count` annotations for non-cancelled required orders and completed orders. Each task can show parent progress without per-card queries; `distinct=True` prevents joins from inflating the counts. The annotations do not mutate workflow state.
+- **Privacy and security:** The interface labels private versus organization-visible issues, retains protected evidence links through `issues:evidence`, keeps CSRF tokens in POST forms and never substitutes UI hiding for endpoint authorization. AI suggestions retain their independent-score caveat and human routing action.
+- **Observed review:** Final full `manage.py test` passed 135 after the display-context annotation; focused public/account tests passed 16 and the Worker lifecycle test passed 1. Django in-process responses were opened in headless Chrome using a temporary isolated database. Public home/signup/login were inspected at 1440×1200 and 390×844, and Admin/Manager/Worker dashboards at 1440×1100. Core color pairs were checked against 4.5:1. This is not a formal conformance audit or live-server interaction check.
+
+### Demo and likely questions
+
+1. Open `/` and explain how the visual steps correspond to existing issue reporting, departmental coordination and reporter verification.
+2. Open `/accounts/signup/` and explain that the form uses Django's `UserCreationForm`; visual progress does not grant operational roles. Show the Reporter-access and privacy language.
+3. Sign in as Reporter and demonstrate community, own reports, issues joined, visibility label, protected evidence, progress and verification/rework entry points.
+4. Sign in as Super Admin and show the queue, deterministic priority details, manual routing, department workload, exception center and analytics. Explain that AI scores are advisory and safety review is human.
+5. Sign in as Manager and Worker to show distinct queues and work actions; a user can reach a URL only when the backend authorizes it.
+6. **Why DTL and CSS rather than React?** The approved coursework architecture is server-rendered Django MVT; templates reuse current view contexts and forms without a separate runtime/build pipeline.
+7. **Why make navigation role-aware?** To reduce hunting for common tasks. It does not enforce access; role and object checks remain in views/workflow.
+8. **How does the form summary work?** The shared include loops bound Django form errors and anchors each one to the field's generated ID; inline errors remain alongside it.
+9. **Why annotate Worker progress?** The template already displayed parent order counts. Distinct aggregates supply its missing presentation values without per-card queries or state changes.
+10. **What accessibility evidence exists?** Semantic headings/landmarks, skip link, visible focus, field-linked errors, text labels on statuses, reduced-motion support, responsive screenshot review and sampled contrast ratios. This is not a formal conformance certification.
+
 ## Phase 01 — Foundation
 
 - **MVT:** URL configuration selects a view; views handle requests and render templates. This phase has no domain models.

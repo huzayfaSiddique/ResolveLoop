@@ -36,3 +36,13 @@
 - **Fallback:** Missing credentials, disabled AI, ineligible privacy/severity, provider failures, malformed responses, ambiguous/unsafe scores, unavailable departments or managers all preserve the saved issue and use Super Admin review. Manual routing stays available. Automatic routing remains disabled until the integrated production-adapter evaluation passes the release gate.
 - **Approval:** Explicit user approval in the Phase 07 migration conversation: provider replacement and execution plan approved; privacy boundary and single-department missing-runner-up behavior explicitly approved.
 - **Affected specifications:** AI-related clauses in `AGENTS.md`, README, V3.1 plan, shared contract, master index, Phase 07 and Phase 10 plans; Phase 07 tests/evaluation guidance; project state, implementation log and viva guide.
+
+## D-005 — Frontend experience upgrade
+
+- **Context:** The integrated Django workflows are functional, but the shared site shell, public entry, account screens and role workspaces do not present those capabilities with a coherent, discoverable visual experience. Some copy still describes completed features as future work.
+- **Decision:** Upgrade the presentation layer as Phase 11 using Django templates and the existing vanilla CSS asset. Use an editorial operations-studio visual direction with clear role workspaces, meaningful status hierarchy, responsive layouts and accessible forms/navigation.
+- **Boundaries:** Preserve all backend workflows, URLs, data contracts, permission checks, private visibility and AI/provider behavior. Add no framework, runtime dependency, remote asset, or unrelated product feature.
+- **Rationale:** This improves the user-facing experience while retaining the course-aligned MVT architecture and keeps the frontend explainable to the student team.
+- **Implementation note:** Visual review revealed the existing Worker template expected parent progress values that its view did not supply. The approved scope allows read-only display context; the view now annotates required/completed order counts without changing workflow behavior.
+- **Approval:** Explicit user instruction on 2026-12-11: “just change the frontend … from landing page to signup page … each and every bit in screen … takes this software to next level.”
+- **Affected specification:** `docs/FRONTEND_UPGRADE_SPEC.md`.

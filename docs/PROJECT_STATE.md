@@ -4,8 +4,9 @@
 
 - Product baseline: V3.1. Governance: AGENTS.md v1.2; phase-wise approval and handover rules apply.
 - Runtime: Python 3.14.4, Django 5.2.20, Pillow 13.0.0 in `.venv`.
-- Phases 01–09 are integrated into `main`; Phase 09 merged in PR #9 at `de5b8fb`.
-- Git baseline: `phase/10-demo` was created from updated `main` at `de5b8fb`.
+- Current work: Phase 11 — Frontend experience, implemented and ready with environment limitations on `phase/11-frontend` from clean integrated `main` at `7abe2ec`.
+- Phases 01–10 are integrated into `main`; Phase 10 merged in PR #10 at `7abe2ec`.
+- Git baseline: Phase 11 branch `phase/11-frontend` was created from clean, updated `main` at `7abe2ec`.
 
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
@@ -19,10 +20,11 @@
 | 08 Duplicate prevention and community priority | Integrated on main | Phase 08 commits were pushed and merged in PR #8; verification evidence is recorded in the implementation log. |
 | 09 Exception monitoring and analytics | Verified / ready with environment limitations | Admin and department-scoped monitoring/analytics are implemented. Focused suite: 14 passed; full suite: 129 passed; system, migration drift, showmigrations, compile and diff checks pass. Live browser check was not run because browser automation is unavailable and prior loopback binding was denied; Django Client covers role and dashboard behavior. Local commits are recorded in the Phase 09 log. |
 | 10 Testing, UI polish, demo and viva | Verified / ready with environment limitations | Added guarded synthetic seeding, T01–T30 evidence mapping, demo script and small responsive/focus improvements. Fresh isolated install/migrate/seed/check/full suite passed; 135 tests passed and all migrations applied. Live browser/visual rehearsal remains unverified because of the documented environment limitation. |
+| 11 Frontend experience | Implemented / ready with environment limitations | Shared visual system and responsive layouts now cover public/account, Reporter/community, Super Admin, Manager, Worker and workflow screens. Final full suite: 135 passed; focused public/account tests: 16 passed; Worker lifecycle test: 1 passed. System check, migration drift check and `git diff --check` pass. Headless Chrome review inspected public landing/signup/login at desktop and mobile widths and all three role dashboards at desktop width using Django in-process responses and an isolated database. Live HTTP interaction remains unverified due the previously recorded loopback bind restriction. |
 
 ## Important pending checks
 
-- A live server bind previously failed with `[Errno 1] Operation not permitted`; browser/visual verification remains unverified. Use Django's test client for functional request coverage.
+- A live server bind previously failed with `[Errno 1] Operation not permitted`; live HTTP/browser interaction remains unverified. Representative actual template responses were rendered in headless Chrome from Django's in-process client. Django's test client covers URL routing, templates, authentication and applicable workflows; it does not prove live network behavior.
 - The approved provider decision D-004 supersedes BART. The integrated 20-case gate passed; both AI environment flags still default to false, and no local enablement was made. Use only synthetic non-sensitive data for real provider verification; private and critical reports must not be transmitted.
 - Phase 07 final automated evidence: 98 tests passed; focused AI suite 17 passed; `check` passed; migration dry-run reported no changes; all listed migrations applied. Integrated report: `docs/evaluations/clef_integrated_20261210_151149.json`; detailed result: `docs/phase07_clef_evaluation.md`.
 - Phase 07 local commits: `f8707b0` (classifier implementation and tests), `2c22d5d` (specifications, decision and evaluation evidence). No push or merge performed.
@@ -31,7 +33,7 @@
 - Canonical project state is maintained at `docs/PROJECT_STATE.md`.
 - Phase 08 is integrated in PR #8 at `7a78fae`; phase commits `681db37`, `d638674` and `c6001e6` are on its branch.
 - Phase 09 merged in PR #9 at `de5b8fb`; its phase commits remain on `phase/09-monitoring` and `origin/phase/09-monitoring`.
-- Phase 10 branch: `phase/10-demo`, based on integrated `main` at `de5b8fb`; local implementation, test and style commits are present. No push or merge performed.
-- Phase 10 local commits: `2d62eb4`, `8f02d50`, `5589507`, `841e513`, `20d24be`, `d464bf0`. No push or merge performed; the user will push and merge.
+- Phase 10 branch `phase/10-demo` and commits `2d62eb4`, `8f02d50`, `5589507`, `841e513`, `20d24be`, `d464bf0` were pushed and integrated in PR #10 at `7abe2ec`.
+- Phase 11 implementation commits on `phase/11-frontend`: `966f934` (shared/public experience), `f0c637f` (role workflows); phase specification and handover are recorded in the following documentation commit.
 - Phase 10 acceptance evidence and walkthrough: `docs/test_report.md` and `docs/demo_script.md`. Synthetic seeding is `python manage.py seed_demo`; it refuses existing data and prints generated local credentials only once.
 - The V3.1 plan, shared contract and master index are absent from the current tree after `3eca584`; approved versions were read from `3eca584^` in Git history before implementation. The local numbered Phase 09 plan remains ignored by Git.
