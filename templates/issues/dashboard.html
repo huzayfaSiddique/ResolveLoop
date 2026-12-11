@@ -1,15 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Your workspace{% endblock %}
 {% block content %}
-<section class="hero"><p class="eyebrow">ACCOUNT</p><h1>Your ResolveLoop dashboard</h1></section>
-<section class="card">
-    {% if role %}<h2>{{ role }}</h2><p>Welcome, {{ user.get_username }}.</p>{% else %}<h2>Account needs review</h2><p>An administrator must check your role and department setup.</p>{% endif %}
-    <nav class="dashboard-links" aria-label="Issue tools">
-        <a href="{% url 'issues:issue_list' %}">Community board</a>
-        <a href="{% url 'issues:issue_create' %}">Report an issue</a>
-        <a href="{% url 'issues:my_reports' %}">My reports</a>
-        <a href="{% url 'issues:affected_issues' %}">Issues I joined</a>
-    </nav>
-    <p>Issue routing and department work tools are added in later phases.</p>
-</section>
+<header class="workspace-welcome"><div><p class="eyebrow">YOUR RESOLVELOOP</p><h1>A clearer path<br>from issue to outcome.</h1><p class="lead">Welcome back, {{ user.get_username }}. Pick up a report or bring something new into view.</p></div><div class="welcome-mark" aria-hidden="true">R<span>↻</span></div></header>
+{% if role %}<p class="role-banner"><span class="role-dot" aria-hidden="true"></span>Signed in as <strong>{{ role }}</strong><span class="role-banner-note">Your access is based on your assigned role.</span></p>{% else %}<section class="notice-panel"><p class="eyebrow">ACCESS NEEDS ATTENTION</p><h2>An administrator needs to review your account.</h2><p>Your role or department setup is incomplete. Contact your organization administrator to restore workspace access.</p></section>{% endif %}
+<section class="workspace-actions" aria-labelledby="workspace-actions-heading"><div class="section-heading-row"><div><p class="eyebrow">QUICK ACTIONS</p><h2 id="workspace-actions-heading">Where do you want to go?</h2></div></div><div class="action-grid">
+    <a class="action-tile action-primary" href="{% url 'issues:issue_create' %}"><span class="action-index">01</span><span class="action-glyph" aria-hidden="true">＋</span><strong>Report an issue</strong><small>Tell the organization what needs attention.</small><span class="action-arrow" aria-hidden="true">↗</span></a>
+    <a class="action-tile" href="{% url 'issues:issue_list' %}"><span class="action-index">02</span><span class="action-glyph" aria-hidden="true">◎</span><strong>Community board</strong><small>See organization-visible reports.</small><span class="action-arrow" aria-hidden="true">↗</span></a>
+    <a class="action-tile" href="{% url 'issues:my_reports' %}"><span class="action-index">03</span><span class="action-glyph" aria-hidden="true">▤</span><strong>My reports</strong><small>Follow the issues you raised.</small><span class="action-arrow" aria-hidden="true">↗</span></a>
+    <a class="action-tile" href="{% url 'issues:affected_issues' %}"><span class="action-index">04</span><span class="action-glyph" aria-hidden="true">◉</span><strong>Issues I joined</strong><small>Keep up with reports you support.</small><span class="action-arrow" aria-hidden="true">↗</span></a>
+</div></section>
+<section class="workspace-footer-note"><span class="footer-note-mark" aria-hidden="true">↻</span><p><strong>Every issue deserves a proper ending.</strong><br>When work is complete, reporters get the final say through verification.</p><a href="{% url 'issues:about' %}">How the loop works →</a></section>
 {% endblock %}

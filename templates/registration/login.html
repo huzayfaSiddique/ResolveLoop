@@ -1,8 +1,12 @@
 {% extends 'base.html' %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<section class="card">
-    <h1>Log in</h1>
-    <form method="post">{% csrf_token %}{{ form.as_p }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">Log in</button></form>
+<section class="auth-layout auth-login">
+    <div class="auth-story"><p class="eyebrow">WELCOME BACK</p><h1>Pick up<br>where <span class="headline-accent">the work</span><br>left off.</h1><p class="lead">Follow a report, move a task forward or check on your team’s work.</p><div class="login-quote"><span aria-hidden="true">“</span><p>A good handoff keeps the whole story together.</p><small>THE RESOLVELOOP PRINCIPLE</small></div><div class="auth-orbit" aria-hidden="true">R<span>↻</span></div></div>
+    <div class="auth-panel"><p class="eyebrow">YOUR RESOLVELOOP</p><h2>Log in</h2><p class="auth-intro">Use your account credentials to continue.</p>
+        <form method="post" class="auth-form">{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="button-large" type="submit">Log in <span aria-hidden="true">↗</span></button></form>
+        <p class="auth-switch">New to ResolveLoop? <a href="{% url 'accounts:signup' %}">Create a Reporter account</a></p>
+        <p class="auth-privacy"><span aria-hidden="true">◈</span> Your workspace is protected by your account access.</p>
+    </div>
 </section>
 {% endblock %}

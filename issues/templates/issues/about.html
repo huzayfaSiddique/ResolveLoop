@@ -1,14 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}About{% endblock %}
 {% block content %}
-<section class="hero">
-    <p class="eyebrow">ABOUT THE PROJECT</p>
-    <h1>One place to follow an issue through resolution.</h1>
-    <p class="lead">ResolveLoop is a semester MVP built with Django, SQLite and server-rendered templates.</p>
-</section>
-<section class="card">
-    <h2>Project approach</h2>
-    <p>The plan combines human-reviewed department routing, community-informed prioritization, cross-department coordination and visible follow-up for stalled work.</p>
-    <p>This foundation phase provides the shared site layout and public project pages. Operational features will be added in their approved phases.</p>
-</section>
+<section class="about-hero"><p class="eyebrow">WHY RESOLVELOOP EXISTS</p><h1>Good work needs<br>a <span class="headline-accent">clear loop.</span></h1><p class="lead">Problems are easier to solve when the report, the people doing the work, and the person who raised it can all see what happens next.</p></section>
+<section class="about-story"><div class="story-index">THE IDEA<br><span>IN THREE MOVES</span></div><div><h2>See it.<br>Own it.<br>See it through.</h2></div><div class="story-copy"><p>ResolveLoop brings issue reporting, human-reviewed routing, departmental work and reporter verification into one connected flow.</p><p>Community impact can help people understand what affects others. Managers keep responsibility for people and work. Exceptions make stalled work visible for follow-up. The system supports decisions; people remain accountable for them.</p><a class="text-link" href="{% url 'issues:issue_list' %}">Explore organization-visible reports <span aria-hidden="true">→</span></a></div></section>
+<section class="principle-row"><article><span>01</span><h3>Clarity over noise</h3><p>Useful details and clear next steps help a report become actionable.</p></article><article><span>02</span><h3>Human ownership</h3><p>People route issues, assign work, and make decisions about completion.</p></article><article><span>03</span><h3>Visible follow-through</h3><p>Progress stays connected to the original report through verification.</p></article></section>
 {% endblock %}

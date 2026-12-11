@@ -1,5 +1,5 @@
 {% if messages %}
 <section class="messages" aria-label="Notifications">
-    {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% empty %}<p>No new messages.</p>{% endfor %}
+    {% for message in messages %}<p class="message {{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
 </section>
 {% endif %}

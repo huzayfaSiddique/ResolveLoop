@@ -1,5 +1,14 @@
-<aside class="sidebar" aria-label="Project overview">
-    <p class="sidebar-label">PROJECT</p>
-    <p>Issues In.<br>Solutions Out.</p>
-    <a href="{% url 'issues:about' %}">About ResolveLoop</a>
+<aside class="sidebar{% if not user.is_authenticated %} sidebar-public{% endif %}" aria-label="Quick links">
+    {% if user.is_authenticated %}
+        <p class="sidebar-label">YOUR SPACE</p>
+        <a class="sidebar-link" href="{% url 'issues:dashboard' %}"><span class="sidebar-icon" aria-hidden="true">⌂</span>Workspace</a>
+        <a class="sidebar-link" href="{% url 'issues:issue_list' %}"><span class="sidebar-icon" aria-hidden="true">◎</span>Community board</a>
+        <a class="sidebar-link" href="{% url 'issues:my_reports' %}"><span class="sidebar-icon" aria-hidden="true">▤</span>My reports</a>
+        <a class="sidebar-link" href="{% url 'issues:affected_issues' %}"><span class="sidebar-icon" aria-hidden="true">◉</span>Issues I joined</a>
+        <div class="sidebar-note"><span class="sidebar-note-mark" aria-hidden="true">↗</span><p>Every report starts a loop. Follow it through to a verified fix.</p></div>
+    {% else %}
+        <p class="sidebar-label">THE RESOLVELOOP WAY</p>
+        <ol class="sidebar-steps"><li><span>01</span>Report clearly</li><li><span>02</span>Coordinate the work</li><li><span>03</span>Verify the fix</li></ol>
+        <a class="sidebar-link sidebar-about" href="{% url 'issues:about' %}">See how it works <span aria-hidden="true">→</span></a>
+    {% endif %}
 </aside>

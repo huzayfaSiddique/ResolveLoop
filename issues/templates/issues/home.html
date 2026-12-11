@@ -1,16 +1,32 @@
 {% extends 'base.html' %}
-{% block title %}Home{% endblock %}
+{% block title %}Issues in. Solutions out.{% endblock %}
 {% block content %}
-<section class="hero">
-    <p class="eyebrow">ORGANIZATIONAL ISSUE RESOLUTION</p>
-    <h1>Issues In. Solutions Out.</h1>
-    <p class="lead">ResolveLoop is a semester project for reporting issues and coordinating their resolution across an organization.</p>
+<section class="home-hero">
+    <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>THE ORGANIZATION, IN MOTION</p>
+        <h1>Make it visible.<br>Move the work.<br><span class="headline-accent">Close the loop.</span></h1>
+        <p class="lead">One clear place to report what’s wrong, get the right people moving, and see the fix through.</p>
+        <div class="hero-actions"><a class="button-link button-large" href="{% if user.is_authenticated %}{% url 'issues:issue_create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">{% if user.is_authenticated %}Start a report{% else %}Create your account{% endif %} <span aria-hidden="true">↗</span></a><a class="text-link" href="{% url 'issues:about' %}">See how ResolveLoop works <span aria-hidden="true">→</span></a></div>
+        <p class="hero-note"><span class="note-check" aria-hidden="true">✓</span> Follow every issue from first report to verified resolution.</p>
+    </div>
+    <div class="hero-art" role="img" aria-label="Illustration of an issue moving through report, coordinated work and resolution">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-index">FIELDNOTE <span>NO. 001</span></div>
+        <div class="loop-core"><span class="loop-symbol" aria-hidden="true">↻</span><span>ISSUE<br>TO OUTCOME</span></div>
+        <div class="orbit-label label-report"><span>01</span><strong>Report</strong><small>Make it visible</small></div>
+        <div class="orbit-label label-coordinate"><span>02</span><strong>Coordinate</strong><small>Move work forward</small></div>
+        <div class="orbit-label label-resolve"><span>03</span><strong>Resolve</strong><small>Confirm the fix</small></div>
+        <div class="art-caption">A better loop<br>for the things<br>that need fixing.</div>
+    </div>
 </section>
-<section class="card">
-    <h2>What the MVP is designed to support</h2>
-    <ul class="feature-list">
-        {% for highlight in highlights %}<li>{{ highlight }}</li>{% empty %}<li>Project details are being prepared.</li>{% endfor %}
-    </ul>
-    <p class="note">These are project goals; the operational workflows are still being built.</p>
+<section class="proof-strip" aria-label="ResolveLoop principles"><div><span>01</span><strong>One place to speak up</strong></div><div><span>02</span><strong>Clear ownership of work</strong></div><div><span>03</span><strong>People verify the outcome</strong></div></section>
+<section class="home-section">
+    <header class="section-intro"><p class="eyebrow">THE WHOLE LOOP</p><h2>From “something’s wrong”<br>to “that’s fixed.”</h2><p>ResolveLoop keeps the report, the departmental work and the final check connected, so nothing disappears into a handoff.</p></header>
+    <div class="feature-grid">
+        <article class="feature-tile feature-tile-dark"><span class="feature-number">01 / REPORT</span><div class="feature-glyph" aria-hidden="true">↗</div><h3>Make the problem easy to understand.</h3><p>Share the place, the details and useful evidence. Keep a report private when it needs to be.</p></article>
+        <article class="feature-tile feature-tile-lime"><span class="feature-number">02 / COORDINATE</span><div class="feature-glyph" aria-hidden="true">⤳</div><h3>Get the right work moving.</h3><p>Managers coordinate departments and assign people. Teams can follow progress without losing context.</p></article>
+        <article class="feature-tile feature-tile-paper"><span class="feature-number">03 / VERIFY</span><div class="feature-glyph" aria-hidden="true">✓</div><h3>Close the loop with people.</h3><p>Reporters review completed work and can ask for explicit rework when an issue remains.</p></article>
+    </div>
 </section>
+<section class="closing-cta"><div><p class="eyebrow">A CLEARER WAY FORWARD</p><h2>Let’s get the right<br>things moving.</h2></div><a class="button-link button-light" href="{% if user.is_authenticated %}{% url 'issues:issue_create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">{% if user.is_authenticated %}Make your first report{% else %}Join ResolveLoop{% endif %} <span aria-hidden="true">↗</span></a></section>
 {% endblock %}
