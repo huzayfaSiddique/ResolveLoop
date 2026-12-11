@@ -1,8 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Administration queue{% endblock %}
+{% block title %}Operations queue{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">SUPER ADMIN · ORGANIZATION VIEW</p><h1>Keep the whole system moving.</h1><p class="lead">Review what needs attention, route reports for human review, and spot work that may be stuck. Priority is calculated when this page loads.</p><nav class="dashboard-links" aria-label="Administration tools"><a href="{% url 'issues:analytics' %}">Open analytics ↗</a><a href="#priority-issues-heading">Go to priority queue ↓</a></nav></header>
-<section class="summary-grid" aria-label="Organization issue summary">
+<header class="page-heading">
+    <p class="eyebrow">SUPER ADMIN · ORGANIZATION OPERATIONS</p>
+    <h1>Decisions first.<br>Then the follow-through.</h1>
+    <p class="lead">Review reports that need human routing, keep requests moving and spot stalled work. Priority is calculated when this page loads.</p>
+    <nav class="dashboard-links" aria-label="Administration tools"><a href="#priority-issues-heading">Open priority queue ↓</a><a href="#exception-center-heading">Review exceptions ↓</a><a href="{% url 'issues:analytics' %}">Open analytics ↗</a></nav>
+</header>
+<section class="summary-grid" aria-label="Current organization counts">
     <article class="metric-card"><h2>Total issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>
     <article class="metric-card"><h2>Active unresolved</h2><p>{{ dashboard_metrics.active_unresolved_issues }}</p></article>
     <article class="metric-card"><h2>Awaiting verification</h2><p>{{ dashboard_metrics.awaiting_verification_issues }}</p></article>
@@ -12,27 +17,16 @@
     <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
     <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
 </section>
-<section class="analytics-section">
-    <h2>Department workload</h2>
-    <p class="muted">Issue involvement is distinct within each department; a multi-department parent appears once in each involved department.</p>
-    <div class="table-scroll"><table>
-        <thead><tr><th scope="col">Department</th><th scope="col">Non-cancelled orders</th><th scope="col">Cancelled orders</th><th scope="col">Distinct issues involved</th></tr></thead>
-        <tbody>
-            {% for department in dashboard_metrics.departments %}
-                <tr><th scope="row">{{ department.name }}</th><td>{{ department.non_cancelled_work_order_count }}</td><td>{{ department.cancelled_work_order_count }}</td><td>{{ department.issue_involvement_count }}</td></tr>
-            {% empty %}<tr><td colspan="4">No departments configured.</td></tr>{% endfor %}
-        </tbody>
-    </table></div>
-</section>
-{% include 'issues/exception_center.html' %}
-<form method="get" class="filter-form card">
-    <h2>Filter the board</h2>
+
+<form method="get" class="filter-form card" aria-label="Filter unresolved reports">
+    <h2>Refine the priority queue</h2>
     {{ priority_filter.as_p }}
-    <div class="form-actions"><button type="submit">Apply filters</button> <a href="{% url 'issues:admin_dashboard' %}">Clear filters</a></div>
+    <div class="form-actions"><button type="submit">Apply filters</button><a href="{% url 'issues:admin_dashboard' %}">Clear filters</a></div>
 </form>
+
 <section aria-labelledby="priority-issues-heading">
-    <h2 id="priority-issues-heading">Unresolved reports ({{ page_obj.paginator.count }})</h2>
-    <div class="issue-list">
+    <header class="section-heading-row"><div><p class="eyebrow">NEXT HUMAN ACTION</p><h2 id="priority-issues-heading">Unresolved reports <span class="queue-count">{{ page_obj.paginator.count }}</span></h2></div><p class="muted">Sorted by the existing severity, impact and age rules.</p></header>
+    <div class="priority-queue">
         {% for issue in priority_issues %}
             <article class="issue-card">
                 <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span></div>
@@ -44,39 +38,38 @@
                 {% if issue.status == 'pending_review' %}
                     {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization's emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
                     {% if issue.classifier_result.scores %}
-                        <section class="suggestion-panel" aria-label="AI department suggestions">
-                            <h4>AI suggestions</h4>
-                            <p class="muted">Model scores are independent and are not calibrated confidence values.</p>
-                            <ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>
-                            {% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% endif %}
-                        </section>
-                    {% elif issue.classifier_result.decision.message %}
-                        <p class="muted">AI routing: {{ issue.classifier_result.decision.message }}</p>
-                    {% endif %}
+                        <section class="suggestion-panel" aria-label="AI department suggestions"><h4>AI suggestions</h4><p class="muted">Independent model scores can overlap; they are not calibrated confidence values.</p><ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>{% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% endif %}</section>
+                    {% elif issue.classifier_result.decision.message %}<p class="muted">AI routing: {{ issue.classifier_result.decision.message }}</p>{% endif %}
                     <a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>
-                {% endif %}
+                {% else %}<a class="text-link" href="{% url 'issues:issue_detail' issue.pk %}">Review issue details ↗</a>{% endif %}
             </article>
         {% empty %}<p class="card">No unresolved reports match these filters.</p>{% endfor %}
     </div>
     {% include 'partials/pagination.html' %}
 </section>
+
+{% include 'issues/exception_center.html' %}
+
 <section class="queue-section" aria-labelledby="awaiting-verification-heading">
-    <h2 id="awaiting-verification-heading">Awaiting reporter verification ({{ awaiting_issues|length }})</h2>
-    <ul>{% for issue in awaiting_issues %}<li><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.reference }} · {{ issue.title }}</a> — Work complete, awaiting a reporter decision</li>{% empty %}<li>No reports are awaiting verification.</li>{% endfor %}</ul>
+    <header class="section-heading-row"><div><p class="eyebrow">REPORTER DECISION</p><h2 id="awaiting-verification-heading">Awaiting verification <span class="queue-count">{{ awaiting_issues|length }}</span></h2></div></header>
+    <ul class="compact-record-list">{% for issue in awaiting_issues %}<li><a href="{% url 'issues:issue_detail' issue.pk %}"><strong>{{ issue.reference }}</strong> · {{ issue.title }}</a><span>Work is complete; the reporter decides whether to close or request rework.</span></li>{% empty %}<li>No reports are awaiting verification.</li>{% endfor %}</ul>
 </section>
+
 <section class="queue-section" aria-labelledby="pending-requests-heading">
-    <h2 id="pending-requests-heading">Department requests ({{ pending_requests|length }})</h2>
-    <div class="issue-list">
-        {% for item in pending_requests %}<article class="issue-card">
-            <h3>{{ item.get_request_type_display }} · {{ item.issue.reference }} · {{ item.work_order.department.name }}</h3>
-            <p>Requested by {{ item.actor.get_username }}{% if item.requested_department %}; target {{ item.requested_department.name }}{% endif %}</p>
-            <p class="preserve-lines">{{ item.comment }}</p>
-            <a class="button-link" href="{% url 'issues:request_review' item.pk %}">Review request</a>
-        </article>{% empty %}<p class="card">There are no department requests waiting for review.</p>{% endfor %}
-    </div>
+    <header class="section-heading-row"><div><p class="eyebrow">COORDINATION REVIEW</p><h2 id="pending-requests-heading">Department requests <span class="queue-count">{{ pending_requests|length }}</span></h2></div></header>
+    <div class="priority-queue">{% for item in pending_requests %}<article class="issue-card"><div class="issue-card-heading"><span>{{ item.issue.reference }}</span><span class="status-badge">Pending</span></div><h3>{{ item.get_request_type_display }} · {{ item.work_order.department.name }}</h3><p>Requested by {{ item.actor.get_username }}{% if item.requested_department %}; target {{ item.requested_department.name }}{% endif %}</p><p class="preserve-lines">{{ item.comment }}</p><a class="button-link" href="{% url 'issues:request_review' item.pk %}">Review request</a></article>{% empty %}<p class="card">There are no department requests waiting for review.</p>{% endfor %}</div>
 </section>
+
+<section class="analytics-section" aria-labelledby="department-workload-heading">
+    <header class="section-heading-row"><div><p class="eyebrow">WORKLOAD CONTEXT</p><h2 id="department-workload-heading">Department workload</h2></div></header>
+    <p class="muted">Issue involvement is distinct within each department; a multi-department parent appears once in each involved department.</p>
+    <div class="table-scroll"><table><thead><tr><th scope="col">Department</th><th scope="col">Required orders</th><th scope="col">Cancelled orders</th><th scope="col">Distinct issues involved</th></tr></thead><tbody>
+        {% for department in dashboard_metrics.departments %}<tr><th scope="row">{{ department.name }}</th><td>{{ department.non_cancelled_work_order_count }}</td><td>{{ department.cancelled_work_order_count }}</td><td>{{ department.issue_involvement_count }}</td></tr>{% empty %}<tr><td colspan="4">No departments configured.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+
 <section class="queue-section" aria-labelledby="active-orders-heading">
-    <h2 id="active-orders-heading">Department work orders</h2>
-    <ul>{% for order in work_orders %}<li><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }} · {{ order.issue.reference }}</a> — {{ order.department.name }} · {{ order.get_status_display }}</li>{% empty %}<li>No work orders yet.</li>{% endfor %}</ul>
+    <header class="section-heading-row"><div><p class="eyebrow">DEPARTMENT WORK</p><h2 id="active-orders-heading">Work orders</h2></div></header>
+    <ul class="compact-record-list">{% for order in work_orders %}<li><a href="{% url 'issues:workorder_detail' order.pk %}"><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.issue.title }}</a><span>{{ order.department.name }} · {{ order.get_status_display }}</span></li>{% empty %}<li>No work orders yet.</li>{% endfor %}</ul>
 </section>
 {% endblock %}
