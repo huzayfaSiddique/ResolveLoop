@@ -28,6 +28,8 @@ class PublicPageTests(TestCase):
         self.assertContains(response, 'Create your account')
         self.assertContains(response, 'verify the outcome')
         self.assertContains(response, 'Skip to main content')
+        self.assertContains(response, 'id="primary-navigation"')
+        self.assertContains(response, 'aria-controls="primary-navigation"')
 
     def test_about_page_uses_shared_layout(self):
         response = self.client.get(reverse('issues:about'))
@@ -173,6 +175,14 @@ class ReporterPortalTests(TestCase):
         self.assertEqual(issue.routing_method, Issue.RoutingMethod.MANUAL_REVIEW)
         self.assertFalse(issue.severity_confirmed)
         self.assertEqual(issue.updates.filter(action='issue_created').count(), 1)
+
+    def test_report_form_discloses_hosted_classification_boundary(self):
+        response = self.client.get(reverse('issues:issue_create'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Reports are private by default.')
+        self.assertContains(response, 'may be sent to the hosted classifier when AI routing is enabled.')
+        self.assertContains(response, 'Private and reporter-marked critical reports are not sent.')
 
     def test_whitespace_required_fields_are_rejected(self):
         response = self.client.post(reverse('issues:issue_create'), self.issue_data(title='   '))

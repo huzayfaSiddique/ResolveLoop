@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}My reports{% endblock %}
 {% block content %}
-<section class="page-heading"><p class="eyebrow">REPORTER PORTAL</p><h1>My reports</h1><a class="button-link" href="{% url 'issues:issue_create' %}">Report an issue</a></section>
+<section class="page-heading"><p class="eyebrow">YOUR REPORTS · YOUR FOLLOW-THROUGH</p><h1>Every report stays in your hands.</h1><p class="lead">See what has been reviewed, where departmental work stands and when your decision is needed.</p><a class="button-link" href="{% url 'issues:issue_create' %}">Start another report <span aria-hidden="true">↗</span></a></section>
 <form method="get" class="filter-form card">{{ search_form.as_p }}<button type="submit">Filter reports</button></form>
 <section class="issue-list">{% for issue in issues %}{% include 'issues/issue_card.html' with issue=issue %}{% empty %}<div class="card"><h2>No reports yet</h2><p>Your reports will appear here.</p></div>{% endfor %}</section>
 {% include 'partials/pagination.html' %}

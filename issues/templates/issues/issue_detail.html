@@ -6,6 +6,13 @@
     <h1>{{ issue.title }}</h1>
     <p class="lead">{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
     <div class="detail-tags"><span class="detail-tag{% if not issue.is_visible %} detail-tag-private{% endif %}">{% if issue.is_visible %}Organization-visible report{% else %}Private report{% endif %}</span>{% if issue.category %}<span class="detail-tag">{{ issue.category.name }}</span>{% endif %}</div>
+    <ol class="resolution-journey" aria-label="Issue resolution stages">
+        <li class="journey-done"><span>01</span><strong>Reported</strong><small>{{ issue.created_at|date:"M j, Y" }}</small></li>
+        <li class="{% if issue.status == 'pending_review' %}journey-current{% else %}journey-done{% endif %}"><span>02</span><strong>Human review</strong><small>{% if issue.status == 'pending_review' %}Waiting for routing{% else %}Routing decided{% endif %}</small></li>
+        <li class="{% if issue.status == 'open' or issue.status == 'in_progress' or issue.status == 'reopened' %}journey-current{% elif issue.status == 'awaiting_verification' or issue.status == 'closed' %}journey-done{% else %}journey-upcoming{% endif %}"><span>03</span><strong>Department work</strong><small>{% if required_order_count %}{{ completed_order_count }}/{{ required_order_count }} required orders complete{% else %}Awaiting route{% endif %}</small></li>
+        <li class="{% if issue.status == 'awaiting_verification' %}journey-current{% elif issue.status == 'closed' %}journey-done{% else %}journey-upcoming{% endif %}"><span>04</span><strong>Reporter check</strong><small>{% if issue.status == 'closed' %}Outcome verified{% elif issue.status == 'awaiting_verification' %}Your review is needed{% else %}Follows completed work{% endif %}</small></li>
+    </ol>
+    {% if issue.status == 'reopened' %}<p class="journey-rework">Rework is underway after the reporter asked for another attempt.</p>{% endif %}
     <div class="card">
         <h2>What happened</h2><p class="preserve-lines">{{ issue.description }}</p>
         {% if can_view_full_report %}
