@@ -1,34 +1,45 @@
 {% extends 'base.html' %}
 {% block title %}Administration queue{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">SUPER ADMIN</p><h1>Manual review queue</h1><p class="lead">Review pending reports and assign each issue to its responsible department.</p></header>
-<section aria-labelledby="pending-review-heading">
-    <h2 id="pending-review-heading">Pending review ({{ pending_issues|length }})</h2>
+<header class="page-heading"><p class="eyebrow">SUPER ADMIN</p><h1>Issue priority board</h1><p class="lead">Review unresolved reports by criticality, community impact, and age. Priority is calculated when this page loads.</p></header>
+<form method="get" class="filter-form card">
+    <h2>Filter the board</h2>
+    {{ priority_filter.as_p }}
+    <div class="form-actions"><button type="submit">Apply filters</button> <a href="{% url 'issues:admin_dashboard' %}">Clear filters</a></div>
+</form>
+<section aria-labelledby="priority-issues-heading">
+    <h2 id="priority-issues-heading">Unresolved reports ({{ page_obj.paginator.count }})</h2>
     <div class="issue-list">
-        {% for issue in pending_issues %}
+        {% for issue in priority_issues %}
             <article class="issue-card">
-                <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge">{{ issue.get_severity_display }}</span></div>
-                {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization’s emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
+                <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge">{{ issue.get_status_display }}</span></div>
                 <h3><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h3>
-                <p>{{ issue.location }} · {{ issue.created_at|date:"M j, Y, P" }}</p>
+                <p>{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
                 {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
-                <p>{{ issue.description|truncatewords:32 }}</p>
-                {% if issue.classifier_result.scores %}
-                    <section class="card" aria-label="AI department suggestions">
-                        <h4>AI suggestions</h4>
-                        <p class="muted">Model scores are independent and are not calibrated confidence values.</p>
-                        <ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>
-                        {% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% endif %}
-                    </section>
-                {% elif issue.classifier_result.decision.message %}
-                    <p class="muted">AI routing: {{ issue.classifier_result.decision.message }}</p>
+                {% include 'issues/priority_summary.html' with issue=issue %}
+                {% if issue.description %}<p>{{ issue.description|truncatewords:28 }}</p>{% endif %}
+                {% if issue.status == 'pending_review' %}
+                    {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization's emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
+                    {% if issue.classifier_result.scores %}
+                        <section class="card" aria-label="AI department suggestions">
+                            <h4>AI suggestions</h4>
+                            <p class="muted">Model scores are independent and are not calibrated confidence values.</p>
+                            <ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>
+                            {% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% endif %}
+                        </section>
+                    {% elif issue.classifier_result.decision.message %}
+                        <p class="muted">AI routing: {{ issue.classifier_result.decision.message }}</p>
+                    {% endif %}
+                    <a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>
                 {% endif %}
-                <a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>
             </article>
-        {% empty %}
-            <p class="card">There are no reports waiting for manual review.</p>
-        {% endfor %}
+        {% empty %}<p class="card">No unresolved reports match these filters.</p>{% endfor %}
     </div>
+    {% include 'partials/pagination.html' %}
+</section>
+<section aria-labelledby="awaiting-verification-heading">
+    <h2 id="awaiting-verification-heading">Awaiting reporter verification ({{ awaiting_issues|length }})</h2>
+    <ul>{% for issue in awaiting_issues %}<li><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.reference }} · {{ issue.title }}</a> — Work complete, awaiting a reporter decision</li>{% empty %}<li>No reports are awaiting verification.</li>{% endfor %}</ul>
 </section>
 <section aria-labelledby="pending-requests-heading">
     <h2 id="pending-requests-heading">Department requests ({{ pending_requests|length }})</h2>

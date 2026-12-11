@@ -1,0 +1,7 @@
+<section class="priority-summary" aria-label="Priority score breakdown">
+    <p><strong>Priority:</strong> {{ issue.priority_details.priority }} · {{ issue.priority_details.score }}/100
+        {% if issue.priority_details.urgent %}<span class="error-note">Urgent safety review</span>{% endif %}
+    </p>
+    <p class="muted">Severity {{ issue.priority_details.severity_points }} · Community impact {{ issue.priority_details.impact_points }} · Waiting time {{ issue.priority_details.waiting_points }} points</p>
+    <p class="muted">Reported severity: {{ issue.get_severity_display }} ({% if issue.severity_confirmed %}confirmed{% else %}provisional{% endif %}) · {{ issue.impact_count }} affected</p>
+</section>

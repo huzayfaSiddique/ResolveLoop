@@ -1,24 +1,29 @@
 {% extends 'base.html' %}
-{% block title %}Department work queue{% endblock %}
+{% block title %}Department priority board{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER</p><h1>Department work queue</h1><p class="lead">Acknowledge incoming work, review severity, assign an eligible worker, and follow progress.</p></header>
-<section class="work-order-section"><h2>Needs acknowledgement ({{ pending_orders|length }})</h2>
-    {% for order in pending_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.get_status_display }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>{{ order.issue.location }} · Severity: {{ order.issue.get_severity_display }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
-    {% empty %}<p class="card">No work is waiting for acknowledgement.</p>{% endfor %}
+<header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER</p><h1>Department priority board</h1><p class="lead">Prioritized non-cancelled work in your department. Choose a worker and deadline from the work-order detail page.</p></header>
+<form method="get" class="filter-form card">
+    <h2>Filter the board</h2>
+    {{ priority_filter.as_p }}
+    <div class="form-actions"><button type="submit">Apply filters</button> <a href="{% url 'issues:manager_dashboard' %}">Clear filters</a></div>
+</form>
+<section aria-labelledby="manager-priority-heading">
+    <h2 id="manager-priority-heading">Department work ({{ page_obj.paginator.count }})</h2>
+    <div class="work-order-section">
+        {% for order in priority_orders %}
+            <article class="work-order-card">
+                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.get_status_display }}</p>
+                <h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>
+                <p>{{ order.department.name }} · {{ order.issue.location }}</p>
+                {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% endif %}
+                {% if order.deadline %}<p>Deadline: {{ order.deadline|date:"M j, Y, P" }}</p>{% endif %}
+                {% include 'issues/priority_summary.html' with issue=order.issue %}
+            </article>
+        {% empty %}<p class="card">No work matches these filters.</p>{% endfor %}
+    </div>
+    {% include 'partials/pagination.html' %}
 </section>
-<section class="work-order-section"><h2>Assigned ({{ assigned_orders|length }})</h2>
-    {% for order in assigned_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
-    {% empty %}<p class="card">No work is currently assigned.</p>{% endfor %}
-</section>
-<section class="work-order-section"><h2>In progress ({{ in_progress_orders|length }})</h2>
-    {% for order in in_progress_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Assigned worker: {{ order.assigned_to.get_username }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
-    {% empty %}<p class="card">No work is in progress.</p>{% endfor %}
-</section>
-<section class="work-order-section"><h2>Completed, awaiting reporter ({{ completed_orders|length }})</h2>
-    {% for order in completed_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3><p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
-    {% empty %}<p class="card">No completed work is awaiting reporter verification.</p>{% endfor %}
-</section>
-<section class="work-order-section"><h2>Pending department requests ({{ pending_requests|length }})</h2>
+<section class="work-order-section" aria-labelledby="pending-requests-heading"><h2 id="pending-requests-heading">Pending department requests ({{ pending_requests|length }})</h2>
     {% for item in pending_requests %}<article class="work-order-card"><h3>{{ item.get_request_type_display }} · {{ item.issue.reference }}</h3><p>{{ item.comment }}</p><a href="{% url 'issues:workorder_detail' item.work_order_id %}">View my department work order</a></article>
     {% empty %}<p class="card">No department requests are awaiting review.</p>{% endfor %}
 </section>

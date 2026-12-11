@@ -1,5 +1,18 @@
 # Implementation log
 
+## Phase 08 — Duplicate prevention and community-driven priority (in progress)
+
+- Started from `main` after `git pull origin main` fast-forwarded to `3eca584`; created `phase/08-priority` from that integrated baseline. Existing local/remote work was inspected before branching; no push or merge was performed.
+- Added duplicate suggestion detection in `issues/intelligence.py`: normalized text and location, compatible optional asset identifiers, organization-visible active parent issues only, similarity threshold 0.70, deterministic ordering and a three-result cap. Suggestions remain advisory and never merge reports.
+- Added an intake review step before issue save and classifier call. Reporters can use the existing vote POST to join a suggested issue or explicitly resubmit validated form data to create a separate report. Optional file uploads are not retained between requests and are requested again.
+- Added a pure severity/impact/age score and critical/unreviewed-safety urgency. Admin and department manager queues calculate and sort at request time before pagination; managers remain scoped to their own department work orders. Workers see the parent priority on assigned work. Dashboard GETs do not persist scores or write audit events.
+- Added Phase 08 tests for formula and bounds, safety urgency, privacy/status/location/asset exclusions, suggestions, create/join behavior, classifier invocation timing, filters/pagination, queue scoping, vote impact and worker inherited priority.
+- No schema migrations or new dependencies. Course mapping: Lecture 03 ORM filters/annotations and relationships; Lecture 04 ModelForm validation, POST and PRG; Lecture 06 query filtering, ordering and pagination. Similarity scoring and dynamic priority are small domain policy helpers using the Python standard library.
+- Verification: `.venv/bin/python manage.py test issues.test_phase08 --verbosity 1` passed 17 tests; `.venv/bin/python manage.py test --verbosity 1` passed all 115 tests; `.venv/bin/python manage.py check` reported no issues; `makemigrations --check --dry-run` reported no changes; `showmigrations` showed all listed migrations applied; `git diff --check` and `.venv/bin/python -m compileall -q issues` passed. One first regression run exposed an old AI test fixture that reused the same location/description and therefore correctly met the new duplicate-suggestion policy; the fixture was changed to a distinct synthetic safety report and the isolated test passed. The full suite passed after that correction. The final priority sort helper was simplified after the full run and the entire focused Phase 08 suite passed again.
+- Browser/live-server smoke was not repeated. Prior project evidence records loopback binding denied by the environment, and no browser automation tool is available here; Django Client coverage includes the new intake and role-board paths. This does not establish visual browser behavior.
+- No database migrations, dependencies, secrets, or unrelated application features changed. Final Git review and local commits are recorded in the handover below.
+- Git: local commits `681db37 feat: add duplicate review and priority boards` and `d638674 docs: record phase 08 priority handover` on `phase/08-priority`, based on `3eca584`. Worktree clean after commit. No push or merge performed.
+
 ## Phase 01 — Project foundation
 
 - Added `config`, `accounts`, `issues`; configured SQLite, timezone, template/static/media paths, local environment variables and standard Django middleware/apps.

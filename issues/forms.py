@@ -131,6 +131,44 @@ class SearchForm(forms.Form):
         self.fields['category'].empty_label = 'Any category'
 
 
+class PriorityFilterForm(forms.Form):
+    status = forms.ChoiceField(required=False, choices=[
+        ('', 'Any status'),
+        (Issue.Status.PENDING_REVIEW, Issue.Status.PENDING_REVIEW.label),
+        (Issue.Status.OPEN, Issue.Status.OPEN.label),
+        (Issue.Status.IN_PROGRESS, Issue.Status.IN_PROGRESS.label),
+        (Issue.Status.REOPENED, Issue.Status.REOPENED.label),
+    ])
+    department = forms.ModelChoiceField(
+        required=False,
+        queryset=Department.objects.none(),
+        empty_label='Any department',
+    )
+    category = forms.ModelChoiceField(
+        required=False,
+        queryset=Category.objects.none(),
+        empty_label='Any category',
+    )
+
+    def __init__(self, *args, department_queryset=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['department'].queryset = (
+            department_queryset if department_queryset is not None
+            else Department.objects.filter(is_active=True)
+        )
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+
+
+class WorkOrderPriorityFilterForm(PriorityFilterForm):
+    status = forms.ChoiceField(required=False, choices=[
+        ('', 'Any status'),
+        (WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.PENDING_ASSIGNMENT.label),
+        (WorkOrder.Status.ASSIGNED, WorkOrder.Status.ASSIGNED.label),
+        (WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.IN_PROGRESS.label),
+        (WorkOrder.Status.COMPLETED, WorkOrder.Status.COMPLETED.label),
+    ])
+
+
 class DepartmentTaskForm(forms.Form):
     department = forms.ModelChoiceField(
         queryset=Department.objects.filter(is_active=True),
