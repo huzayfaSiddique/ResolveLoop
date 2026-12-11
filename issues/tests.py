@@ -35,8 +35,8 @@ class PublicPageTests(TestCase):
         response = self.client.get(reverse('issues:about'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'issues/about.html')
-        self.assertContains(response, 'Good work needs')
-        self.assertContains(response, 'people remain accountable')
+        self.assertContains(response, 'A report should always have')
+        self.assertContains(response, 'People remain responsible for every decision.')
         self.assertNotContains(response, 'Operational features will be added')
 
     def test_unknown_page_is_not_found(self):
