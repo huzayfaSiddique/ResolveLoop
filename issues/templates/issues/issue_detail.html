@@ -2,11 +2,12 @@
 {% block title %}{{ issue.reference }}{% endblock %}
 {% block content %}
 <article class="issue-detail">
-    <p class="eyebrow">{{ issue.reference }} · {{ issue.get_status_display }}</p>
+    <p class="eyebrow issue-status-line">{{ issue.reference }} <span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span></p>
     <h1>{{ issue.title }}</h1>
     <p class="lead">{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
+    <div class="detail-tags"><span class="detail-tag{% if not issue.is_visible %} detail-tag-private{% endif %}">{% if issue.is_visible %}Organization-visible report{% else %}Private report{% endif %}</span>{% if issue.category %}<span class="detail-tag">{{ issue.category.name }}</span>{% endif %}</div>
     <div class="card">
-        <h2>Issue description</h2><p class="preserve-lines">{{ issue.description }}</p>
+        <h2>What happened</h2><p class="preserve-lines">{{ issue.description }}</p>
         {% if can_view_full_report %}
             {% if issue.asset_identifier %}<p><strong>Asset:</strong> {{ issue.asset_identifier }}</p>{% endif %}
             {% if issue.category %}<p><strong>Category:</strong> {{ issue.category.name }}</p>{% endif %}
@@ -14,16 +15,19 @@
         {% endif %}
         {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">View attached photo</a></p>{% endif %}
         {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Download attached PDF</a></p>{% endif %}
-        <p class="impact-count">{{ issue.impact_count }} reporting affected</p>
+        <div class="issue-actions-row"><p class="impact-count"><span aria-hidden="true">◉</span> {{ issue.impact_count }} reporting affected</p>
         {% if can_vote %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}">{% csrf_token %}<button type="submit" name="action" value="{% if has_voted %}unjoin{% else %}join{% endif %}">{% if has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button></form>{% endif %}
+        </div>
         {% if is_owner and issue.status == 'pending_review' and not issue.work_orders.exists %}<p><a href="{% url 'issues:issue_edit' issue.pk %}">Edit report</a></p>{% endif %}
         {% if user.is_superuser and issue.status == 'pending_review' %}<p><a href="{% url 'issues:issue_delete' issue.pk %}">Delete eligible test report</a></p>{% endif %}
         {% if can_verify %}<p><a class="button-link" href="{% url 'issues:issue_verify' issue.pk %}">Review completed work</a></p>{% endif %}
         {% if can_plan_rework %}<p><a class="button-link" href="{% url 'issues:issue_rework' issue.pk %}">Plan rework</a></p>{% endif %}
     </div>
     {% if can_view_order_progress %}
-        <section class="card">
-            <h2>Department progress · {{ completed_order_count }}/{{ required_order_count }} work orders complete</h2>
+        <section class="card progress-panel">
+            <div class="section-heading-row"><div><p class="eyebrow">CONNECTED DEPARTMENT WORK</p><h2>Department progress</h2></div><strong class="progress-count">{{ completed_order_count }}/{{ required_order_count }} work orders complete</strong></div>
+            {% if required_order_count %}<progress class="resolution-progress" value="{{ completed_order_count }}" max="{{ required_order_count }}" aria-label="{{ completed_order_count }} of {{ required_order_count }} work orders complete">{{ completed_order_count }} of {{ required_order_count }}</progress>{% endif %}
+            <p class="muted">Completed work stays open for reporter verification before this issue can be closed.</p>
             <ul class="work-order-progress">
                 {% for order in visible_work_orders %}
                     <li>

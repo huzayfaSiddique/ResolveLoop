@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Department priority board{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER</p><h1>Department priority board</h1><p class="lead">Prioritized non-cancelled work in your department. Choose a worker and deadline from the work-order detail page.</p></header>
+<header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER · {{ dashboard_metrics.department.name }}</p><h1>Move your department’s work forward.</h1><p class="lead">Your queue is scoped to this department. Open a work order to confirm severity, choose a worker and set a deadline.</p><nav class="dashboard-links" aria-label="Department tools"><a href="{% url 'issues:analytics' %}">Department analytics ↗</a><a href="#manager-priority-heading">Open work queue ↓</a></nav></header>
 <section class="summary-grid" aria-label="Department work summary">
     <article class="metric-card"><h2>Department</h2><p>{{ dashboard_metrics.department.name }}</p></article>
     <article class="metric-card"><h2>Non-cancelled orders</h2><p>{{ dashboard_metrics.department_work_order_count }}</p></article>
@@ -11,8 +11,8 @@
     <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
     <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
 </section>
-<section class="analytics-section">
-    <h2>Worker active workload</h2>
+<section class="analytics-section" aria-labelledby="worker-load-heading">
+    <h2 id="worker-load-heading">Worker active workload</h2>
     <div class="table-scroll"><table>
         <thead><tr><th scope="col">Worker</th><th scope="col">Assigned or in-progress orders</th></tr></thead>
         <tbody>
@@ -33,7 +33,7 @@
     <div class="work-order-section">
         {% for order in priority_orders %}
             <article class="work-order-card">
-                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.get_status_display }}</p>
+                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p>
                 <h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>
                 <p>{{ order.department.name }} · {{ order.issue.location }}</p>
                 {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% endif %}

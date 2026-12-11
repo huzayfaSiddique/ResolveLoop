@@ -25,12 +25,17 @@ class PublicPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'issues/home.html')
         self.assertContains(response, 'Issues In. Solutions Out.')
+        self.assertContains(response, 'Create your account')
+        self.assertContains(response, 'verify the outcome')
+        self.assertContains(response, 'Skip to main content')
 
     def test_about_page_uses_shared_layout(self):
         response = self.client.get(reverse('issues:about'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'issues/about.html')
-        self.assertContains(response, 'semester MVP')
+        self.assertContains(response, 'Good work needs')
+        self.assertContains(response, 'people remain accountable')
+        self.assertNotContains(response, 'Operational features will be added')
 
     def test_unknown_page_is_not_found(self):
         self.assertEqual(self.client.get('/not-a-page/').status_code, 404)
@@ -543,7 +548,9 @@ class ManualWorkflowViewTests(TestCase):
         self.assertEqual(order.assigned_to, self.worker)
 
         self.login(self.worker)
-        self.assertContains(self.client.get(reverse('issues:worker_dashboard')), order.reference)
+        worker_dashboard = self.client.get(reverse('issues:worker_dashboard'))
+        self.assertContains(worker_dashboard, order.reference)
+        self.assertContains(worker_dashboard, '0/1 work orders complete')
         self.assertEqual(self.client.get(reverse('issues:workorder_start', args=[order.pk])).status_code, 405)
         start_url = reverse('issues:workorder_start', args=[order.pk])
         csrf_client = self.client_class(enforce_csrf_checks=True)

@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
 {% block title %}My assigned work{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">WORKER</p><h1>My assigned work</h1><p class="lead">Start an assigned task, record the result, and leave final verification to the reporter.</p></header>
-<section class="work-order-section"><h2>Ready to start ({{ assigned_orders|length }})</h2>
-    {% for order in assigned_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.department.name }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
+<header class="page-heading"><p class="eyebrow">WORKER · YOUR TASK BOARD</p><h1>Make progress visible.</h1><p class="lead">Open a task for the full report, start work when you’re ready, and record the result. The reporter confirms the final outcome.</p></header>
+<section class="work-order-section"><h2>Ready to start <span class="queue-count">{{ assigned_orders|length }}</span></h2>
+    {% for order in assigned_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.department.name }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No assigned work is waiting to start.</p>{% endfor %}
 </section>
-<section class="work-order-section"><h2>In progress ({{ in_progress_orders|length }})</h2>
-    {% for order in in_progress_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
+<section class="work-order-section"><h2>In progress <span class="queue-count">{{ in_progress_orders|length }}</span></h2>
+    {% for order in in_progress_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Deadline: {{ order.deadline|date:"M j, Y, P"|default:"Not set" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No task is currently in progress.</p>{% endfor %}
 </section>
-<section class="work-order-section"><h2>Completed ({{ completed_orders|length }})</h2>
-    {% for order in completed_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }}</p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
+<section class="work-order-section"><h2>Completed <span class="queue-count">{{ completed_orders|length }}</span></h2>
+    {% for order in completed_orders %}<article class="work-order-card"><p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p><h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>{% include 'issues/priority_summary.html' with issue=order.issue %}<p>Completed {{ order.completed_at|date:"M j, Y, P" }}</p><p>Parent progress: {{ order.completed_order_count }}/{{ order.required_order_count }} work orders complete</p></article>
     {% empty %}<p class="card">No completed tasks yet.</p>{% endfor %}
 </section>
 {% endblock %}

@@ -7,6 +7,6 @@
     <p>Requested by {{ request_update.actor.get_username }}{% if request_update.requested_department %}; target {{ request_update.requested_department.name }}{% endif %}</p>
     <p class="preserve-lines">{{ request_update.comment }}</p>
     <p>Current work: {{ request_update.work_order.task_description }}</p>
-    <form method="post" class="workflow-form">{% csrf_token %}{{ form.as_p }}<button type="submit">Save review</button></form>
+    <form method="post" class="workflow-form">{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}<button type="submit">Save review</button></form>
 </article>
 {% endblock %}

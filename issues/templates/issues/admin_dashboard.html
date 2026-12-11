@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Administration queue{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">SUPER ADMIN</p><h1>Issue priority board</h1><p class="lead">Review unresolved reports by criticality, community impact, and age. Priority is calculated when this page loads.</p></header>
+<header class="page-heading"><p class="eyebrow">SUPER ADMIN · ORGANIZATION VIEW</p><h1>Keep the whole system moving.</h1><p class="lead">Review what needs attention, route reports for human review, and spot work that may be stuck. Priority is calculated when this page loads.</p><nav class="dashboard-links" aria-label="Administration tools"><a href="{% url 'issues:analytics' %}">Open analytics ↗</a><a href="#priority-issues-heading">Go to priority queue ↓</a></nav></header>
 <section class="summary-grid" aria-label="Organization issue summary">
     <article class="metric-card"><h2>Total issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>
     <article class="metric-card"><h2>Active unresolved</h2><p>{{ dashboard_metrics.active_unresolved_issues }}</p></article>
@@ -35,7 +35,7 @@
     <div class="issue-list">
         {% for issue in priority_issues %}
             <article class="issue-card">
-                <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge">{{ issue.get_status_display }}</span></div>
+                <div class="issue-card-heading"><span>{{ issue.reference }}</span><span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span></div>
                 <h3><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h3>
                 <p>{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
                 {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
@@ -44,7 +44,7 @@
                 {% if issue.status == 'pending_review' %}
                     {% if issue.severity == 'critical' %}<p class="error-note"><strong>Urgent safety review:</strong> follow the organization's emergency procedure. ResolveLoop is not an emergency service.</p>{% endif %}
                     {% if issue.classifier_result.scores %}
-                        <section class="card" aria-label="AI department suggestions">
+                        <section class="suggestion-panel" aria-label="AI department suggestions">
                             <h4>AI suggestions</h4>
                             <p class="muted">Model scores are independent and are not calibrated confidence values.</p>
                             <ul>{% for item in issue.classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul>
@@ -60,11 +60,11 @@
     </div>
     {% include 'partials/pagination.html' %}
 </section>
-<section aria-labelledby="awaiting-verification-heading">
+<section class="queue-section" aria-labelledby="awaiting-verification-heading">
     <h2 id="awaiting-verification-heading">Awaiting reporter verification ({{ awaiting_issues|length }})</h2>
     <ul>{% for issue in awaiting_issues %}<li><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.reference }} · {{ issue.title }}</a> — Work complete, awaiting a reporter decision</li>{% empty %}<li>No reports are awaiting verification.</li>{% endfor %}</ul>
 </section>
-<section aria-labelledby="pending-requests-heading">
+<section class="queue-section" aria-labelledby="pending-requests-heading">
     <h2 id="pending-requests-heading">Department requests ({{ pending_requests|length }})</h2>
     <div class="issue-list">
         {% for item in pending_requests %}<article class="issue-card">
@@ -75,7 +75,7 @@
         </article>{% empty %}<p class="card">There are no department requests waiting for review.</p>{% endfor %}
     </div>
 </section>
-<section aria-labelledby="active-orders-heading">
+<section class="queue-section" aria-labelledby="active-orders-heading">
     <h2 id="active-orders-heading">Department work orders</h2>
     <ul>{% for order in work_orders %}<li><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }} · {{ order.issue.reference }}</a> — {{ order.department.name }} · {{ order.get_status_display }}</li>{% empty %}<li>No work orders yet.</li>{% endfor %}</ul>
 </section>
