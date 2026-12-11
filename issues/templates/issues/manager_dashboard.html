@@ -2,6 +2,27 @@
 {% block title %}Department priority board{% endblock %}
 {% block content %}
 <header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER</p><h1>Department priority board</h1><p class="lead">Prioritized non-cancelled work in your department. Choose a worker and deadline from the work-order detail page.</p></header>
+<section class="summary-grid" aria-label="Department work summary">
+    <article class="metric-card"><h2>Department</h2><p>{{ dashboard_metrics.department.name }}</p></article>
+    <article class="metric-card"><h2>Non-cancelled orders</h2><p>{{ dashboard_metrics.department_work_order_count }}</p></article>
+    <article class="metric-card"><h2>Cancelled orders</h2><p>{{ dashboard_metrics.cancelled_work_orders }}</p></article>
+    <article class="metric-card"><h2>Distinct issues involved</h2><p>{{ dashboard_metrics.department_issue_involvement }}</p></article>
+    <article class="metric-card"><h2>Open work orders</h2><p>{{ dashboard_metrics.open_work_orders }}</p></article>
+    <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
+    <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
+</section>
+<section class="analytics-section">
+    <h2>Worker active workload</h2>
+    <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Worker</th><th scope="col">Assigned or in-progress orders</th></tr></thead>
+        <tbody>
+            {% for worker in dashboard_metrics.worker_workloads %}
+                <tr><th scope="row">{{ worker.assigned_to__username }}</th><td>{{ worker.active_order_count }}</td></tr>
+            {% empty %}<tr><td colspan="2">No workers have active assigned work.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</section>
+{% include 'issues/exception_center.html' %}
 <form method="get" class="filter-form card">
     <h2>Filter the board</h2>
     {{ priority_filter.as_p }}

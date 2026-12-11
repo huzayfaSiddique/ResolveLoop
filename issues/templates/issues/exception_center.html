@@ -1,0 +1,33 @@
+<section class="exception-center" aria-labelledby="exception-center-heading">
+    <div class="section-heading-row">
+        <div>
+            <h2 id="exception-center-heading">Exception center</h2>
+            <p class="muted">Read-only status as of {{ monitoring_as_of|date:"M j, Y, P" }}. These reminders do not change or close work.</p>
+        </div>
+        <a class="button-link" href="{% url 'issues:analytics' %}">View analytics</a>
+    </div>
+    <div class="exception-grid">
+        {% for group in monitoring_groups %}
+            <section class="exception-card" aria-label="{{ group.label }}">
+                <h3>{{ group.label }} <span class="status-badge">{{ group.count }}</span></h3>
+                {% if group.items %}
+                    <ul>
+                        {% for item in group.items %}
+                            <li>
+                                <a href="{% url item.url_name item.url_id %}"><strong>{{ item.reference }}</strong> · {{ item.issue.title }}</a>
+                                {% if item.department %}<span> · {{ item.department }}</span>{% endif %}
+                                <span> · {{ item.status }} · Since/due {{ item.when|date:"M j, Y, P" }} · {{ item.elapsed_hours|floatformat:1 }} hours</span>
+                                {% if item.urgent %}<strong class="error-note"> · Urgent safety review</strong>{% endif %}
+                                <p class="muted">{{ item.reason }}</p>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% elif group.key == 'overdue_work' %}
+                    <p>No overdue work orders.</p>
+                {% else %}
+                    <p>No current exceptions.</p>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+</section>

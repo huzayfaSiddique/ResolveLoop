@@ -57,6 +57,22 @@ button:hover, .button-link:hover { background: #3730a3; }
 .work-order-card p { margin: .35rem 0; }
 .work-order-progress { display: grid; gap: .75rem; padding-left: 1.25rem; }
 .work-order-progress li { padding-left: .25rem; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; margin: 1rem 0 1.5rem; }
+.metric-card, .exception-card { min-width: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.metric-card h2 { margin: 0; color: var(--muted); font-size: .9rem; font-weight: 650; }
+.metric-card p { margin: .35rem 0 0; font-size: 1.35rem; font-weight: 750; overflow-wrap: anywhere; }
+.metric-card p.muted { font-size: .82rem; font-weight: 400; }
+.exception-center, .analytics-section { margin: 2rem 0; }
+.section-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.exception-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: .75rem; }
+.exception-card h3 { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: 1rem; }
+.exception-card ul { margin: 0; padding-left: 1.25rem; }
+.exception-card li { margin: .75rem 0; overflow-wrap: anywhere; }
+.exception-card li p { margin: .2rem 0; }
+.table-scroll { max-width: 100%; overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .7rem .85rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table-scroll tr:last-child th, .table-scroll tr:last-child td { border-bottom: 0; }
 .workflow-form { max-width: 760px; }
 .workflow-form p { margin: .9rem 0; }
 .workflow-form input:not([type="checkbox"]):not([type="radio"]), .workflow-form select, .workflow-form textarea { display: block; width: 100%; max-width: 680px; padding: .6rem .7rem; border: 1px solid #b9c3d2; border-radius: 7px; background: white; color: var(--ink); font: inherit; }

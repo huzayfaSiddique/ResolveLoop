@@ -34,7 +34,14 @@ from .forms import (
     WorkOrderPriorityFilterForm,
 )
 from .ai_utils import MODEL_ID, classify_departments
-from .intelligence import calculate_priority, find_duplicates, has_urgent_safety_flag
+from .intelligence import (
+    EXCEPTION_GROUPS,
+    calculate_priority,
+    find_duplicates,
+    get_dashboard_counts,
+    get_exceptions,
+    has_urgent_safety_flag,
+)
 from .models import Department, Issue, IssueUpdate, WorkOrder
 from .workflow import (
     acknowledge_order,
@@ -103,6 +110,20 @@ def _priority_page(request, items):
     query_params = request.GET.copy()
     query_params.pop('page', None)
     return page_obj, query_params.urlencode()
+
+
+def _monitoring_context(user, now):
+    exceptions = get_exceptions(user, now)
+    role = role_of(user)
+    return {
+        'monitoring_groups': [
+            {'key': key, 'label': label, 'items': exceptions[key], 'count': len(exceptions[key])}
+            for key, label in EXCEPTION_GROUPS
+            if role != MANAGER or key != 'admin_review_delayed'
+        ],
+        'dashboard_metrics': get_dashboard_counts(user, now, exceptions=exceptions),
+        'monitoring_as_of': now,
+    }
 
 
 def _duplicate_review_fields(cleaned_data):
@@ -513,7 +534,8 @@ def admin_dashboard(request):
     orders = WorkOrder.objects.all().select_related(
         'issue', 'department', 'assigned_to',
     ).order_by('-routed_at', 'pk')
-    return render(request, 'issues/admin_dashboard.html', {
+    now = timezone.now()
+    context = {
         'priority_filter': priority_filter,
         'priority_issues': page_obj.object_list,
         'page_obj': page_obj,
@@ -521,7 +543,9 @@ def admin_dashboard(request):
         'awaiting_issues': awaiting_issues,
         'pending_requests': pending_requests,
         'work_orders': orders,
-    })
+    }
+    context.update(_monitoring_context(request.user, now))
+    return render(request, 'issues/admin_dashboard.html', context)
 
 
 @login_required
@@ -564,13 +588,28 @@ def manager_dashboard(request):
         work_order__department=request.user.userprofile.department,
         work_order__status__in=[WorkOrder.Status.PENDING_ASSIGNMENT, WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.COMPLETED],
     ).select_related('issue', 'work_order').order_by('created_at', 'pk')
-    return render(request, 'issues/manager_dashboard.html', {
+    now = timezone.now()
+    context = {
         'priority_filter': priority_filter,
         'priority_orders': page_obj.object_list,
         'page_obj': page_obj,
         'filter_query': filter_query,
         'pending_requests': pending_requests,
-    })
+    }
+    context.update(_monitoring_context(request.user, now))
+    return render(request, 'issues/manager_dashboard.html', context)
+
+
+@login_required
+def analytics(request):
+    if role_of(request.user) not in {'Super Admin', MANAGER}:
+        return render(request, '403.html', status=403)
+    now = timezone.now()
+    return render(
+        request,
+        'issues/analytics.html',
+        _monitoring_context(request.user, now),
+    )
 
 
 @login_required
