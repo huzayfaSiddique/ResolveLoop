@@ -1,3 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Access denied{% endblock %}
-{% block content %}<section class="card"><h1>Access denied</h1><p>Your account does not have access to this page.</p></section>{% endblock %}
+{% block content %}
+<section class="error-page card" aria-labelledby="error-title">
+    <p class="eyebrow">PERMISSION CHECK</p>
+    <h1 id="error-title">This part of the loop is restricted.</h1>
+    <p>Your account does not have access to this page. Your reports and department work remain protected.</p>
+    <div class="hero-actions"><a class="button-link" href="{% if user.is_authenticated %}{% url 'issues:dashboard' %}{% else %}{% url 'issues:home' %}{% endif %}">{% if user.is_authenticated %}Return to your workspace{% else %}Return to ResolveLoop{% endif %}</a><a href="{% url 'issues:issue_list' %}">Browse organization-visible reports</a></div>
+</section>
+{% endblock %}

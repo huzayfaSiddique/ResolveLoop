@@ -5,14 +5,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="ResolveLoop brings issue reporting, coordinated work and accountable resolution into one clear loop.">
+    <meta name="theme-color" content="#f4f2eb">
     <title>{% block title %}ResolveLoop{% endblock %} | ResolveLoop</title>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/resolve-loop-mark.svg' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
+    <script src="{% static 'js/app.js' %}?v=13" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {% include 'partials/navbar.html' %}
     <div class="page-shell">
-        {% include 'partials/sidebar.html' %}
         <main id="main-content" class="app-main" tabindex="-1">
             {% include 'partials/messages.html' %}
             {% block content %}{% endblock %}

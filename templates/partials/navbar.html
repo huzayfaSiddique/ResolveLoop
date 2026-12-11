@@ -1,17 +1,19 @@
 <header class="topbar">
-    <a class="brand" href="{% url 'issues:home' %}" aria-label="ResolveLoop home"><span class="brand-mark" aria-hidden="true">R</span><span>Resolve<span class="brand-light">Loop</span></span></a>
-    <nav class="main-nav" aria-label="Main navigation">
+    <a class="brand" href="{% url 'issues:home' %}" aria-label="ResolveLoop home"><span class="brand-mark" aria-hidden="true">R</span><span class="brand-name">Resolve<span class="brand-light">Loop</span></span></a>
+    <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
+    <nav id="primary-navigation" class="main-nav" aria-label="Main navigation">
         {% if user.is_authenticated %}
-            <a href="{% url 'issues:dashboard' %}">Workspace</a>
-            <a href="{% url 'issues:issue_list' %}">Community</a>
-            <a class="nav-report" href="{% url 'issues:issue_create' %}"><span aria-hidden="true">＋</span> Report an issue</a>
+            <a href="{% url 'issues:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Workspace</a>
+            <a href="{% url 'issues:issue_list' %}"{% if request.resolver_match.url_name == 'issue_list' %} aria-current="page"{% endif %}>Community</a>
+            <a href="{% url 'issues:my_reports' %}"{% if request.resolver_match.url_name == 'my_reports' %} aria-current="page"{% endif %}>My reports</a>
+            <a href="{% url 'issues:affected_issues' %}"{% if request.resolver_match.url_name == 'affected_issues' %} aria-current="page"{% endif %}>Issues I joined</a>
             {% if user.is_superuser %}
-                <a href="{% url 'issues:admin_dashboard' %}">Operations</a>
-                <a href="{% url 'issues:analytics' %}">Analytics</a>
+                <a href="{% url 'issues:admin_dashboard' %}"{% if request.resolver_match.url_name == 'admin_dashboard' %} aria-current="page"{% endif %}>Operations</a>
+                <a href="{% url 'issues:analytics' %}"{% if request.resolver_match.url_name == 'analytics' %} aria-current="page"{% endif %}>Analytics</a>
             {% else %}
                 {% for group in user.groups.all %}
-                    {% if group.name == 'Department Manager' %}<a href="{% url 'issues:manager_dashboard' %}">Department</a><a href="{% url 'issues:analytics' %}">Analytics</a>{% endif %}
-                    {% if group.name == 'Worker' %}<a href="{% url 'issues:worker_dashboard' %}">My work</a>{% endif %}
+                    {% if group.name == 'Department Manager' %}<a href="{% url 'issues:manager_dashboard' %}"{% if request.resolver_match.url_name == 'manager_dashboard' %} aria-current="page"{% endif %}>Department</a><a href="{% url 'issues:analytics' %}"{% if request.resolver_match.url_name == 'analytics' %} aria-current="page"{% endif %}>Analytics</a>{% endif %}
+                    {% if group.name == 'Worker' %}<a href="{% url 'issues:worker_dashboard' %}"{% if request.resolver_match.url_name == 'worker_dashboard' %} aria-current="page"{% endif %}>My work</a>{% endif %}
                 {% endfor %}
             {% endif %}
             <span class="user-chip"><span class="avatar-dot" aria-hidden="true">{{ user.get_username|first|upper }}</span>{{ user.get_username }}</span>
@@ -19,7 +21,7 @@
         {% else %}
             <a href="{% url 'issues:about' %}">How it works</a>
             <a class="nav-login" href="{% url 'accounts:login' %}">Log in</a>
-            <a class="nav-report" href="{% url 'accounts:signup' %}">Create an account <span aria-hidden="true">↗</span></a>
+            <a class="nav-report" href="{% url 'accounts:signup' %}">Create a reporter account <span aria-hidden="true">↗</span></a>
         {% endif %}
     </nav>
 </header>
