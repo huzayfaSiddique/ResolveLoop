@@ -56,10 +56,11 @@ Visual critique led to these changes before approval-ready screenshots:
 - The manual routing view originally exposed ten empty work-order forms at once. JavaScript now hides only unused pre-rendered rows and reveals the next row with a focus transfer and live status announcement. All rows are still visible without JavaScript, and the existing formset size/POST contract is unchanged.
 - Verification radio inputs were visually separated from their text by the default widget markup. The template now renders labeled choice cards around the original bound fields; backend values and names are unchanged.
 - Analytics no longer shows a self-link back to Analytics. The 403 view now explains the blocked access and provides legitimate destinations.
+- Post-handover review found the oversized serif About heading visually disconnected from the rest of the interface and awkwardly wrapped. It now uses the shared sans-serif family at a smaller responsive scale; desktop and 390px captures are `ui6-about-desktop.png` and `ui6-about-mobile.png`.
 
 Browser checks at 320px reported no horizontal overflow for landing, About, login, signup, community list, routing, issue detail, analytics and operations. A 720px viewport was also used as a practical layout check for 200% zoom reflow. The mobile menu opened via its button; Escape closed it and returned keyboard focus to that button. Full dashboard widths at 390px reflow to one column. A complete synthetic route/assignment/completion/verification flow ran in Playwright through the same Django views and POST forms.
 
-Current final screenshots include `ui5-home-desktop.png`, `ui5-home-1024.png`, `ui5-home-768.png`, `ui5-home-mobile.png`, `ui5-home-320.png`, `ui5-login-desktop.png`, `ui5-login-mobile.png`, `ui5-signup-desktop.png`, `ui5-signup-mobile.png`, `ui2-report-form.png`, `ui2-issue-detail-desktop.png`, `ui2-verification-form.png`, `ui3-admin-desktop.png`, `ui3-admin-mobile.png`, `ui3-manager-desktop.png`, `ui3-manager-mobile.png`, `ui3-worker-desktop.png`, `ui3-worker-mobile.png`, `ui3-routing-review.png`, `ui5-routing-mobile.png`, `ui4-analytics-desktop.png` and `ui5-forbidden-page.png`. All report/example text visible in these images is synthetic seed content.
+Current final screenshots include `ui5-home-desktop.png`, `ui5-home-1024.png`, `ui5-home-768.png`, `ui5-home-mobile.png`, `ui5-home-320.png`, `ui5-login-desktop.png`, `ui5-login-mobile.png`, `ui5-signup-desktop.png`, `ui5-signup-mobile.png`, `ui2-report-form.png`, `ui2-issue-detail-desktop.png`, `ui2-verification-form.png`, `ui3-admin-desktop.png`, `ui3-admin-mobile.png`, `ui3-manager-desktop.png`, `ui3-manager-mobile.png`, `ui3-worker-desktop.png`, `ui3-worker-mobile.png`, `ui3-routing-review.png`, `ui5-routing-mobile.png`, `ui4-analytics-desktop.png`, `ui5-forbidden-page.png`, `ui6-about-desktop.png` and `ui6-about-mobile.png`. All report/example text visible in these images is synthetic seed content.
 
 ## Selected art direction
 
@@ -67,7 +68,7 @@ Use the resolution-atlas concept as the foundation, with a purpose-built system 
 
 - Warm mineral canvas, graphite/forest-black text, signal-orange actions and identifiers, and a small acid-lime marker for active progression. Status colors stay semantic and are paired with explicit labels.
 - A distinct “loop line” motif: small indexed stages and connected work-order progress, derived only from authorized actual state/history. Avoid the V1 orbit artwork, navy/teal combination, glass/gradient effects and repeated dashboard hero cards.
-- A measured system sans for operational data with a locally available serif display face reserved for editorial/public moments; no external font request.
+- A system sans keeps editorial headings, account pages and operational data cohesive; no external font request.
 - Dense issue and work queues use structured rows, not one large card per item. Reporter, Super Admin, Manager and Worker views get different task compositions while sharing tokens, status language and navigation.
 - Motion is brief and positional, with `prefers-reduced-motion` support. Native JS enhances existing routes and form feedback only; Django remains the authority.
 - Public copy explains the workflow without claims of automated resolution. No fake KPIs, testimonials, notifications, charts, or placeholder actions.

@@ -2,6 +2,7 @@
 
 ## Phase 11 V2 — Frontend redesign (Verified)
 
+- Post-handover visual refinement: replaced the About page's oversized Georgia heading with the shared system sans-serif and a more balanced responsive scale after screenshot review. Captured desktop/mobile evidence in `docs/frontend/evidence/ui6-about-*.png`; bumped the stylesheet cache key. Public-page tests and Django system checks pass; the full 136-test suite had passed immediately before this CSS-only change.
 - Owner authorized full UI-0–UI-5 redesign and frontend-only governance changes on 2026-12-11. Backend routes, models, permissions, workflows, privacy boundaries and Cloudflare Clef-flash behavior remain unchanged.
 - Read the updated V2 implementation plan, frontend governance override, toolchain guide and `resolveloop-frontend` skill. Researched Linear, Basecamp, GOV.UK task-list patterns and WCAG 2.2. Rendered editorial workspace, precision control room and resolution atlas concepts; inspected all concept screenshots and selected the resolution atlas.
 - Added a narrowly scoped exception in `AGENTS.md` sections 4 and 5 and D-006 in `docs/DECISIONS.md`. The Phase 11 V1 specification is explicitly marked superseded; D-005 and its implementation remain historical.
