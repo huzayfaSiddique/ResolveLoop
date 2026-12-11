@@ -11,7 +11,7 @@
 - Fresh-checkout verification: created a temporary source archive from the Phase 10 branch, installed pinned `requirements.txt` in a new venv, migrated a new SQLite database, passed `manage.py check` and `makemigrations --check --dry-run`, seeded 13 demo accounts, ran the complete 135-test suite successfully, and confirmed every migration applied. Temporary checkout and its generated credentials were removed after the run.
 - Focused verification: `issues.test_seed_demo`, `issues.test_phase10`, and the multi-department lifecycle test passed (6 tests). Seed-only tests passed (4 tests) after the final idempotency check. `compileall` and `git diff --check` passed.
 - Live browser and visual rehearsal remain unverified. Earlier project evidence records the loopback bind denial `[Errno 1] Operation not permitted`; no browser automation tool is available. The Phase 10 script is ready for the user's local presentation environment. Existing Phase 07 real integrated evaluation evidence is cited rather than rerun; all ordinary AI tests remain mocked and automatic routing defaults off.
-- Git: local commits on `phase/10-demo` are recorded in the handover. No push or merge performed; the user will push and merge under the existing workflow.
+- Git: commits `2d62eb4` (tracking), `8f02d50` (demo seeding), `5589507` (integration tests), `841e513` (UI polish), `20d24be` (seed guard) and `d464bf0` (test/demo docs) are on `phase/10-demo`, based on `de5b8fb`. No push or merge performed; the user will push and merge under the existing workflow.
 
 ## Phase 09 — Exception monitoring and basic analytics (verified; environment limitation)
 

@@ -32,5 +32,6 @@
 - Phase 08 is integrated in PR #8 at `7a78fae`; phase commits `681db37`, `d638674` and `c6001e6` are on its branch.
 - Phase 09 merged in PR #9 at `de5b8fb`; its phase commits remain on `phase/09-monitoring` and `origin/phase/09-monitoring`.
 - Phase 10 branch: `phase/10-demo`, based on integrated `main` at `de5b8fb`; local implementation, test and style commits are present. No push or merge performed.
+- Phase 10 local commits: `2d62eb4`, `8f02d50`, `5589507`, `841e513`, `20d24be`, `d464bf0`. No push or merge performed; the user will push and merge.
 - Phase 10 acceptance evidence and walkthrough: `docs/test_report.md` and `docs/demo_script.md`. Synthetic seeding is `python manage.py seed_demo`; it refuses existing data and prints generated local credentials only once.
 - The V3.1 plan, shared contract and master index are absent from the current tree after `3eca584`; approved versions were read from `3eca584^` in Git history before implementation. The local numbered Phase 09 plan remains ignored by Git.
