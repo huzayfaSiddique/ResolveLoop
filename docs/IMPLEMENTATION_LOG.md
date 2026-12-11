@@ -1,8 +1,21 @@
 # Implementation log
 
-## Phase 08 — Duplicate prevention and community-driven priority (in progress)
+## Phase 09 — Exception monitoring and basic analytics (verified; environment limitation)
 
-- Started from `main` after `git pull origin main` fast-forwarded to `3eca584`; created `phase/08-priority` from that integrated baseline. Existing local/remote work was inspected before branching; no push or merge was performed.
+- Phase 08 was fetched and confirmed integrated by PR #8 at `7a78fae`. Fast-forwarded local `main` and created `phase/09-monitoring` from this baseline.
+- Recovered the authoritative V3.1 plan, shared contract and master index from Git history (`3eca584^`) because commit `3eca584` removed their directory from the current tree. Read the Phase 09 plan from the local ignored plan directory and reviewed `course_files/lecture02_django_templates.md` and `lecture03_django_models.md`.
+- Approved scope is read-only page-load monitoring and basic admin/manager analytics using existing Issue, WorkOrder and IssueUpdate records. No background workers, notifications, new model, or additional dependency.
+- Added role-scoped `get_exceptions(user, now)` and `get_dashboard_counts(user, now)` in `issues/intelligence.py`; threshold constants are in Django settings. Admin receives organization-wide data; managers are limited to their department's orders and related parent issues/requests.
+- Added Phase 09 tests for strict 2/4/48-hour boundaries, active overdue exclusions, pending request decisions, reopened/verification/safety flags, manager privacy, distinct multi-department counts, zero-safe closure rate, valid and invalid duration pairs, role access, read-only GET and existing scoped exception-action links.
+- Live browser/server smoke was not run: earlier project evidence records loopback binding denied, and this environment has no browser automation tool. Django Client covered the analytics route, role responses, dashboard rendering and non-mutating GET behavior; visual browser behavior remains unverified.
+- No migration, dependency, model or background-process change. Thresholds are adjustable in Django settings; they are prototype reminders, not operational SLAs.
+- Git: commits `b5b9f6d feat: add read-only exception monitoring and analytics`, `ce71354 docs: record phase 09 verification and handover` and `861cd2a test: verify exception center action links` on `phase/09-monitoring`, based on `7a78fae`. No push or merge performed; the user will push and merge under the existing workflow.
+- Verification: `.venv/bin/python manage.py test issues.test_phase09 --verbosity 1` passed 14 tests; final `.venv/bin/python manage.py test --verbosity 1` passed all 129 tests; `.venv/bin/python manage.py check` reported no issues; `makemigrations --check --dry-run` reported no changes; `showmigrations` showed all listed migrations applied; `git diff --check` and `.venv/bin/python -m compileall -q issues config` passed. Tests include strict 2/4/48-hour boundaries, scope, distinct parent counts, valid/missing/negative durations, read-only GETs and scoped action links.
+
+## Phase 08 — Duplicate prevention and community-driven priority (verified and merged)
+
+- Started from `main` after `git pull origin main` fast-forwarded to `3eca584`; created `phase/08-priority` from that integrated baseline. Existing local/remote work was inspected before branching; the user later pushed the verified commits and merged Phase 08 through PR #8.
+- Local commits `681db37`, `d638674` and `c6001e6` were pushed by the user and merged in PR #8 (`7a78fae`). Phase 08 is now integrated into `main`.
 - Added duplicate suggestion detection in `issues/intelligence.py`: normalized text and location, compatible optional asset identifiers, organization-visible active parent issues only, similarity threshold 0.70, deterministic ordering and a three-result cap. Suggestions remain advisory and never merge reports.
 - Added an intake review step before issue save and classifier call. Reporters can use the existing vote POST to join a suggested issue or explicitly resubmit validated form data to create a separate report. Optional file uploads are not retained between requests and are requested again.
 - Added a pure severity/impact/age score and critical/unreviewed-safety urgency. Admin and department manager queues calculate and sort at request time before pagination; managers remain scoped to their own department work orders. Workers see the parent priority on assigned work. Dashboard GETs do not persist scores or write audit events.
@@ -11,7 +24,7 @@
 - Verification: `.venv/bin/python manage.py test issues.test_phase08 --verbosity 1` passed 17 tests; `.venv/bin/python manage.py test --verbosity 1` passed all 115 tests; `.venv/bin/python manage.py check` reported no issues; `makemigrations --check --dry-run` reported no changes; `showmigrations` showed all listed migrations applied; `git diff --check` and `.venv/bin/python -m compileall -q issues` passed. One first regression run exposed an old AI test fixture that reused the same location/description and therefore correctly met the new duplicate-suggestion policy; the fixture was changed to a distinct synthetic safety report and the isolated test passed. The full suite passed after that correction. The final priority sort helper was simplified after the full run and the entire focused Phase 08 suite passed again.
 - Browser/live-server smoke was not repeated. Prior project evidence records loopback binding denied by the environment, and no browser automation tool is available here; Django Client coverage includes the new intake and role-board paths. This does not establish visual browser behavior.
 - No database migrations, dependencies, secrets, or unrelated application features changed. Final Git review and local commits are recorded in the handover below.
-- Git: local commits `681db37 feat: add duplicate review and priority boards` and `d638674 docs: record phase 08 priority handover` on `phase/08-priority`, based on `3eca584`. Worktree clean after commit. No push or merge performed.
+- Git: local commits `681db37`, `d638674` and `c6001e6` on `phase/08-priority`, based on `3eca584`; the user pushed and merged them in PR #8 at `7a78fae`.
 
 ## Phase 01 — Project foundation
 

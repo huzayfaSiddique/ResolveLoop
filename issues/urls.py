@@ -12,6 +12,7 @@ urlpatterns = [
     path('management/', views.admin_dashboard, name='admin_dashboard'),
     path('department/', views.manager_dashboard, name='manager_dashboard'),
     path('worker/', views.worker_dashboard, name='worker_dashboard'),
+    path('analytics/', views.analytics, name='analytics'),
     path('issues/', views.IssueListView.as_view(), name='issue_list'),
     path('issues/new/', views.IssueCreateView.as_view(), name='issue_create'),
     path('issues/my/', views.MyReportsView.as_view(), name='my_reports'),

@@ -136,3 +136,23 @@ Run `python manage.py runserver 127.0.0.1:8000`; show `/`, `/about/`, and `/stat
 6. **Why repeat validation after Continue?** Hidden fields are user-controlled input; the second POST must be treated like any other report submission.
 
 - **Observed automated evidence:** `.venv/bin/python manage.py test issues.test_phase08 --verbosity 1` passed 17 tests; full `.venv/bin/python manage.py test --verbosity 1` passed 115 tests. `manage.py check` reported no issues, migration dry-run reported no changes, all listed migrations were applied, and `git diff --check` plus `.venv/bin/python -m compileall -q issues` passed. Live browser behavior remains unverified in this environment.
+
+
+## Phase 09 — Exception monitoring and analytics
+
+- **Exception policy:** `get_exceptions(user, now)` in `issues/intelligence.py` takes one timezone-aware timestamp and returns keyed, read-only groups. Strict cutoffs are created/routed time older than 2h, acknowledgement/assignment time older than 4h, and verification wait older than 48h; overdue uses `deadline < now`. Pending transfer/collaboration/capacity requests, reopened issues and active critical safety flags appear immediately. Completed/cancelled orders and closed-parent orders do not appear in the active overdue group.
+- **Access scope:** Super Admin queries are organization-wide. Manager orders start from `accessible_orders()` and related issue/request queues are derived from the manager's department. The analytics route rejects Reporter and Worker roles. No global issue counts or closure rate are placed in a manager analytics context.
+- **Metrics:** `get_dashboard_counts(user, now)` counts parent issues separately from work orders, labels department involvement as distinct per department, computes closure rate safely, and averages only nonnegative timestamp pairs. Work duration is the latest completed attempt fields; resolution time includes reporter verification; assignment elapsed is routed-to-assigned, not manager processing time. Missing/invalid pairs show N/A with a zero sample count.
+- **Request flow and course mapping:** `/analytics/` renders DTL summaries from a role-checked FBV. Admin/manager dashboards include exception groups without changing timestamps or workflow status on GET. Lecture 03 QuerySets, `Count(distinct=True)`, filters and timestamps; Lecture 02 view context, template inheritance/includes and named URLs. Time arithmetic and monitoring policy are small domain extensions.
+
+### Demo and likely questions
+
+1. Create synthetic pending-review, unacknowledged, assigned, overdue, reopened and verification-wait examples with explicit timestamps. Compare them to the admin Exception Center; log in as a manager and confirm only that department appears.
+2. Open Analytics as Super Admin and compare issue, open-order and department-involvement counts with database records. Show a multi-department parent counted once globally and once in each involved department's count.
+3. Open Analytics as a manager and show department work-order counts and worker active workloads. Try the route as a Reporter and Worker to show the server-side 403 response.
+4. Repeat dashboard GETs and compare issue/order/request statuses and audit count; GET must only calculate and display.
+5. **Why use strict elapsed thresholds?** Exactly at a threshold is not yet delayed; the comparison consistently means older than.
+6. **Why separate work duration and issue resolution time?** Work duration measures a current work-order attempt; issue resolution includes coordination and reporter verification.
+7. **Why no background task?** The approved MVP needs a current read-only exception view on dashboard load; it does not require a scheduler or automatic action.
+
+- **Observed automated evidence:** `.venv/bin/python manage.py test issues.test_phase09 --verbosity 1` passed 14 tests; `.venv/bin/python manage.py test --verbosity 1` passed all 129 tests. System check, migration drift check, `showmigrations`, compile and diff checks passed. Live browser behavior remains unverified; Django Client exercises role access, route output, scoped action links and non-mutating GET behavior.

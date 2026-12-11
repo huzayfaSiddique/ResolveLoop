@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}ResolveLoop analytics{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="eyebrow">{% if dashboard_metrics.role == 'Super Admin' %}SUPER ADMIN{% else %}DEPARTMENT MANAGER{% endif %}</p>
+    <h1>{% if dashboard_metrics.role == 'Super Admin' %}Organization analytics{% else %}Department analytics{% endif %}</h1>
+    <p class="lead">Current database counts and valid timestamp averages. Calculated on page load at {{ monitoring_as_of|date:"M j, Y, P" }}; no predictions or automatic actions.</p>
+</header>
+{% if dashboard_metrics.role == 'Super Admin' %}
+    <section class="summary-grid" aria-label="Organization metrics">
+        <article class="metric-card"><h2>Total parent issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>
+        <article class="metric-card"><h2>Active unresolved</h2><p>{{ dashboard_metrics.active_unresolved_issues }}</p></article>
+        <article class="metric-card"><h2>Awaiting verification</h2><p>{{ dashboard_metrics.awaiting_verification_issues }}</p></article>
+        <article class="metric-card"><h2>Closed</h2><p>{{ dashboard_metrics.closed_issues }}</p></article>
+        <article class="metric-card"><h2>Closure rate (closed / total)</h2><p>{% if dashboard_metrics.has_issue_data %}{{ dashboard_metrics.closure_rate|floatformat:1 }}%{% else %}No data{% endif %}</p></article>
+        <article class="metric-card"><h2>Open work orders</h2><p>{{ dashboard_metrics.open_work_orders }}</p></article>
+        <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
+        <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
+    </section>
+    <section class="summary-grid" aria-label="Organization duration metrics">
+        <article class="metric-card"><h2>Average work duration</h2>
+            <p>{% if dashboard_metrics.work_duration.sample_count %}{{ dashboard_metrics.work_duration.average_hours|floatformat:1 }} hours{% else %}N/A{% endif %}</p>
+            <p class="muted">{{ dashboard_metrics.work_duration.sample_count }} valid completed work-order attempts</p>
+        </article>
+        <article class="metric-card"><h2>Average assignment elapsed</h2>
+            <p>{% if dashboard_metrics.assignment_delay.sample_count %}{{ dashboard_metrics.assignment_delay.average_hours|floatformat:1 }} hours{% else %}N/A{% endif %}</p>
+            <p class="muted">{{ dashboard_metrics.assignment_delay.sample_count }} valid routed-to-assigned intervals; not pure manager processing time</p>
+        </article>
+        <article class="metric-card"><h2>Average issue resolution time</h2>
+            <p>{% if dashboard_metrics.resolution_time.sample_count %}{{ dashboard_metrics.resolution_time.average_hours|floatformat:1 }} hours{% else %}N/A{% endif %}</p>
+            <p class="muted">{{ dashboard_metrics.resolution_time.sample_count }} valid closed issues, including reporter verification</p>
+        </article>
+    </section>
+{% else %}
+    <section class="summary-grid" aria-label="Department metrics">
+        <article class="metric-card"><h2>Department</h2><p>{{ dashboard_metrics.department.name }}</p></article>
+        <article class="metric-card"><h2>Non-cancelled work orders</h2><p>{{ dashboard_metrics.department_work_order_count }}</p></article>
+        <article class="metric-card"><h2>Cancelled work orders</h2><p>{{ dashboard_metrics.cancelled_work_orders }}</p></article>
+        <article class="metric-card"><h2>Distinct issues involved</h2><p>{{ dashboard_metrics.department_issue_involvement }}</p></article>
+        <article class="metric-card"><h2>Open work orders</h2><p>{{ dashboard_metrics.open_work_orders }}</p></article>
+        <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
+        <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
+    </section>
+    <section class="summary-grid" aria-label="Department duration metrics">
+        <article class="metric-card"><h2>Average work duration</h2>
+            <p>{% if dashboard_metrics.work_duration.sample_count %}{{ dashboard_metrics.work_duration.average_hours|floatformat:1 }} hours{% else %}N/A{% endif %}</p>
+            <p class="muted">{{ dashboard_metrics.work_duration.sample_count }} valid completed attempts in this department</p>
+        </article>
+        <article class="metric-card"><h2>Average assignment elapsed</h2>
+            <p>{% if dashboard_metrics.assignment_delay.sample_count %}{{ dashboard_metrics.assignment_delay.average_hours|floatformat:1 }} hours{% else %}N/A{% endif %}</p>
+            <p class="muted">{{ dashboard_metrics.assignment_delay.sample_count }} valid routed-to-assigned intervals</p>
+        </article>
+    </section>
+{% endif %}
+{% include 'issues/exception_center.html' %}
+{% endblock %}

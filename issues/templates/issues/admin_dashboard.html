@@ -2,6 +2,29 @@
 {% block title %}Administration queue{% endblock %}
 {% block content %}
 <header class="page-heading"><p class="eyebrow">SUPER ADMIN</p><h1>Issue priority board</h1><p class="lead">Review unresolved reports by criticality, community impact, and age. Priority is calculated when this page loads.</p></header>
+<section class="summary-grid" aria-label="Organization issue summary">
+    <article class="metric-card"><h2>Total issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>
+    <article class="metric-card"><h2>Active unresolved</h2><p>{{ dashboard_metrics.active_unresolved_issues }}</p></article>
+    <article class="metric-card"><h2>Awaiting verification</h2><p>{{ dashboard_metrics.awaiting_verification_issues }}</p></article>
+    <article class="metric-card"><h2>Closed</h2><p>{{ dashboard_metrics.closed_issues }}</p></article>
+    <article class="metric-card"><h2>Closure rate</h2><p>{% if dashboard_metrics.has_issue_data %}{{ dashboard_metrics.closure_rate|floatformat:1 }}%{% else %}No data{% endif %}</p></article>
+    <article class="metric-card"><h2>Open work orders</h2><p>{{ dashboard_metrics.open_work_orders }}</p></article>
+    <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
+    <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
+</section>
+<section class="analytics-section">
+    <h2>Department workload</h2>
+    <p class="muted">Issue involvement is distinct within each department; a multi-department parent appears once in each involved department.</p>
+    <div class="table-scroll"><table>
+        <thead><tr><th scope="col">Department</th><th scope="col">Non-cancelled orders</th><th scope="col">Cancelled orders</th><th scope="col">Distinct issues involved</th></tr></thead>
+        <tbody>
+            {% for department in dashboard_metrics.departments %}
+                <tr><th scope="row">{{ department.name }}</th><td>{{ department.non_cancelled_work_order_count }}</td><td>{{ department.cancelled_work_order_count }}</td><td>{{ department.issue_involvement_count }}</td></tr>
+            {% empty %}<tr><td colspan="4">No departments configured.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</section>
+{% include 'issues/exception_center.html' %}
 <form method="get" class="filter-form card">
     <h2>Filter the board</h2>
     {{ priority_filter.as_p }}
