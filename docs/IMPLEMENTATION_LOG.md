@@ -1,5 +1,12 @@
 # Implementation log
 
+## Phase 10 — Integration testing, UI polish, demonstration and viva (in progress)
+
+- Phase 09 was confirmed merged in PR #9 at `de5b8fb`; local `main` was fast-forwarded and `phase/10-demo` created from that integrated commit.
+- Read the approved Phase 10 plan, master index and shared contract from Git history because these plan files are not tracked in the current tree; read all seven `course_files/` lecture sources as the course foundation.
+- Baseline verification on the Phase 09 integrated code: `.venv/bin/python manage.py test --verbosity 1` passed all 129 tests. Existing tests already cover the majority of T01–T30, including auth/role escalation, scope/privacy, validated evidence, CRUD/voting/duplicates, manual and multi-order workflows, AI policy/fallback, priority, exceptions/analytics, CSRF and audit behavior.
+- Remaining execution: create a guarded, non-destructive synthetic demo seed command; map every T01–T30 to existing or new automated evidence; add a demo script and factual test report; exercise installation/setup in an isolated temporary checkout/database; review current UI and record any scope-appropriate polish. No new product behavior is authorized.
+
 ## Phase 09 — Exception monitoring and basic analytics (verified; environment limitation)
 
 - Phase 08 was fetched and confirmed integrated by PR #8 at `7a78fae`. Fast-forwarded local `main` and created `phase/09-monitoring` from this baseline.
