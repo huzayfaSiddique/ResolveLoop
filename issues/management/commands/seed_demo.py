@@ -259,6 +259,10 @@ class Command(BaseCommand):
         return (
             set(user_model.objects.filter(username__in=DEMO_USERNAMES).values_list('username', flat=True))
             == DEMO_USERNAMES
+            and set(Department.objects.filter(name__in=DEPARTMENT_DATA).values_list('name', flat=True))
+            == set(DEPARTMENT_DATA)
+            and set(Category.objects.filter(department__name__in=DEPARTMENT_DATA).values_list('name', flat=True))
+            == {f'{name} support' for name in DEPARTMENT_DATA}
             and set(Issue.objects.filter(title__in=DEMO_ISSUE_TITLES).values_list('title', flat=True))
             == set(DEMO_ISSUE_TITLES)
         )
