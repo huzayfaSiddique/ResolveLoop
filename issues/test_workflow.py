@@ -137,6 +137,37 @@ class WorkflowTests(TestCase):
         actions = set(self.issue.updates.values_list('action', flat=True))
         self.assertTrue({'issue_routed', 'order_acknowledged', 'worker_assigned', 'work_started', 'work_completed', 'issue_verified'} <= actions)
 
+    def test_multi_department_parent_waits_for_every_required_order_before_verification(self):
+        first_order, second_order = create_work_orders(
+            self.admin,
+            self.issue,
+            [
+                (self.department, 'Repair the classroom air-conditioning unit.'),
+                (self.other_department, 'Check the unit power supply.'),
+            ],
+        )
+
+        for order, manager, worker in (
+            (first_order, self.manager, self.worker),
+            (second_order, self.other_manager, self.other_worker),
+        ):
+            acknowledge_order(manager, order, severity=self.issue.severity)
+            assign_worker(manager, order, worker, timezone.now() + timedelta(days=2))
+            start_order(worker, order)
+            complete_order(worker, order, 'Completed the assigned synthetic repair.')
+            self.issue.refresh_from_db()
+            if order == first_order:
+                self.assertEqual(self.issue.status, Issue.Status.IN_PROGRESS)
+                with self.assertRaises(ValidationError):
+                    verify_issue(self.reporter, self.issue, accepted=True)
+
+        self.issue.refresh_from_db()
+        self.assertEqual(self.issue.status, Issue.Status.AWAITING_VERIFICATION)
+        self.assertEqual(self.issue.work_orders.exclude(status=WorkOrder.Status.CANCELLED).count(), 2)
+        verify_issue(self.reporter, self.issue, accepted=True)
+        self.issue.refresh_from_db()
+        self.assertEqual(self.issue.status, Issue.Status.CLOSED)
+
     def test_routing_requires_admin_manual_mode_active_department_and_manager(self):
         with self.assertRaises(PermissionDenied):
             create_work_orders(self.manager, self.issue, [(self.department, 'Inspect')])

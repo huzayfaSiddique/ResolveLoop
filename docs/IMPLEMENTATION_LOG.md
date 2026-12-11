@@ -1,5 +1,18 @@
 # Implementation log
 
+## Phase 10 — Integration testing, UI polish, demonstration and viva (verified; environment limitation)
+
+- Phase 09 was confirmed merged in PR #9 at `de5b8fb`; local `main` was fast-forwarded and `phase/10-demo` created from that integrated commit.
+- Read the approved Phase 10 plan, master index and shared contract from Git history because these plan files are not tracked in the current tree; reviewed the seven `course_files/` lectures for relevant request, model, form, authorization, template, pagination and upload concepts.
+- Baseline verification on the Phase 09 integrated code: `.venv/bin/python manage.py test --verbosity 1` passed all 129 tests. Existing tests already cover the majority of T01–T30, including auth/role escalation, scope/privacy, validated evidence, CRUD/voting/duplicates, manual and multi-order workflows, AI policy/fallback, priority, exceptions/analytics, CSRF and audit behavior.
+- Added `issues/management/commands/seed_demo.py`, a local-only, atomic and idempotent fixture command. It refuses `DEBUG=False` and any populated database, creates four departments/categories, 13 synthetic users and 11 synthetic issues with 10 work orders and representative workflow states. It uses existing workflow functions for routing, acknowledgement, assignment, work, requests and reporter verification. Only generated passwords are shown to the operator once; values were captured and suppressed during testing. No real data or classifier request is used.
+- Added seed safety/idempotency tests, a multi-department completion/verification integration test, and navigation/empty-state request coverage. Added `docs/demo_script.md` and a T01–T30 traceability/evidence table in `docs/test_report.md`.
+- README now documents safe demo setup. CSS refinements add visible keyboard focus for buttons and wrap the mobile navigation. No new dependency, model, migration, or product feature.
+- Fresh-checkout verification: created a temporary source archive from the Phase 10 branch, installed pinned `requirements.txt` in a new venv, migrated a new SQLite database, passed `manage.py check` and `makemigrations --check --dry-run`, seeded 13 demo accounts, ran the complete 135-test suite successfully, and confirmed every migration applied. Temporary checkout and its generated credentials were removed after the run.
+- Focused verification: `issues.test_seed_demo`, `issues.test_phase10`, and the multi-department lifecycle test passed (6 tests). Seed-only tests passed (4 tests) after the final idempotency check. `compileall` and `git diff --check` passed.
+- Live browser and visual rehearsal remain unverified. Earlier project evidence records the loopback bind denial `[Errno 1] Operation not permitted`; no browser automation tool is available. The Phase 10 script is ready for the user's local presentation environment. Existing Phase 07 real integrated evaluation evidence is cited rather than rerun; all ordinary AI tests remain mocked and automatic routing defaults off.
+- Git: commits `2d62eb4` (tracking), `8f02d50` (demo seeding), `5589507` (integration tests), `841e513` (UI polish), `20d24be` (seed guard) and `d464bf0` (test/demo docs) are on `phase/10-demo`, based on `de5b8fb`. No push or merge performed; the user will push and merge under the existing workflow.
+
 ## Phase 09 — Exception monitoring and basic analytics (verified; environment limitation)
 
 - Phase 08 was fetched and confirmed integrated by PR #8 at `7a78fae`. Fast-forwarded local `main` and created `phase/09-monitoring` from this baseline.
