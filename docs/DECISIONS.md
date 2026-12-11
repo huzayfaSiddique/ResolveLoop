@@ -46,3 +46,13 @@
 - **Implementation note:** Visual review revealed the existing Worker template expected parent progress values that its view did not supply. The approved scope allows read-only display context; the view now annotates required/completed order counts without changing workflow behavior.
 - **Approval:** Explicit user instruction on 2026-12-11: “just change the frontend … from landing page to signup page … each and every bit in screen … takes this software to next level.”
 - **Affected specification:** `docs/FRONTEND_UPGRADE_SPEC.md`.
+
+## D-006 — Replace rejected V1 frontend direction with owner-authorized V2 redesign
+
+- **Context:** The owner rejected the previously implemented Phase 11 V1 visual direction and authorized a complete frontend redesign across UI-0–UI-5. The owner explicitly approved continuous execution, modern native HTML/CSS/JavaScript techniques, rendered concept comparison, browser screenshot review and real workflow verification.
+- **Decision:** Treat D-005's V1 art direction as superseded. Use the V2 implementation plan and frontend governance override as the active frontend scope. Preserve Django templates and all backend behavior, permissions, data contracts, security/privacy rules and the Cloudflare Clef-flash integration. Do not add a framework, build pipeline, runtime dependency, endpoint, business rule, or unrelated backend change.
+- **Design exploration:** Three concepts were rendered with synthetic sample data: editorial list, dark operations console and resolution atlas. The resolution atlas is selected as the base because it makes the report → coordinated work → verification lifecycle visible and reflows well at a narrow viewport. The production direction will refine it with distinctive signal-orange and acid-lime wayfinding accents, warm neutral surfaces, ink typography, compact operational lists and role-specific compositions.
+- **Rationale:** ResolveLoop's differentiator is accountable handoff and verification; the interface should make this journey legible rather than foreground generic dashboard metrics.
+- **Approval:** Explicit owner authorization in the conversation dated 2026-12-11: “I authorize the complete ResolveLoop frontend redesign” and “Continue autonomously from UI-0 through UI-5”.
+- **Consequences:** No routine approval pause is required between frontend work packages. Existing backend governance and approval boundaries continue unchanged. D-005 remains historical and is not erased.
+- **Affected documents:** AGENTS.md (frontend-only execution exception), docs/FRONTEND_UPGRADE_SPEC.md (marked superseded), docs/PROJECT_STATE.md, docs/IMPLEMENTATION_LOG.md and docs/VIVA_GUIDE.md.

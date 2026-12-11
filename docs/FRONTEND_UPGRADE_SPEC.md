@@ -1,4 +1,6 @@
-# ResolveLoop Frontend Experience — Phase 11 Specification
+# ResolveLoop Frontend Experience — Phase 11 V1 Specification (Superseded)
+
+> Historical V1 direction only. The owner rejected this visual direction on 2026-12-11 and authorized a complete V2 redesign. Do not reuse the V1 art direction or treat its design constraints as current. Backend contracts and capability coverage remain applicable. Current execution authority is `ResolveLoop_Frontend_V2/docs/FRONTEND_IMPLEMENTATION_PLAN.md` and its governance override.
 
 **Status:** Approved for implementation by the user on 2026-12-11.
 **Scope:** Presentation layer for the existing ResolveLoop product.
