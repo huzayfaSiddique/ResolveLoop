@@ -368,3 +368,42 @@ class Phase09MonitoringTests(TestCase):
         issue.refresh_from_db()
         self.assertEqual(issue.status, Issue.Status.OPEN)
         self.assertIsNone(issue.closed_at)
+
+    def test_exception_center_links_use_existing_admin_and_scoped_manager_routes(self):
+        pending_issue = self.create_issue(
+            title='Delayed admin review link',
+            status=Issue.Status.PENDING_REVIEW,
+        )
+        self.set_issue_times(
+            pending_issue,
+            created_at=timezone.now() - timedelta(hours=3),
+        )
+        department_issue = self.create_issue(title='Department exception link')
+        self.set_issue_times(
+            department_issue,
+            created_at=timezone.now() - timedelta(hours=4),
+        )
+        order = self.create_order(
+            department_issue,
+            routed_at=timezone.now() - timedelta(hours=3),
+        )
+        request_update = self.create_request(order, IssueUpdate.RequestType.CAPACITY)
+
+        self.client.force_login(self.admin)
+        admin_response = self.client.get(reverse('issues:admin_dashboard'))
+        self.assertContains(
+            admin_response,
+            reverse('issues:issue_route', args=[pending_issue.pk]),
+        )
+        self.assertContains(
+            admin_response,
+            reverse('issues:request_review', args=[request_update.pk]),
+        )
+
+        self.client.force_login(self.manager)
+        manager_response = self.client.get(reverse('issues:manager_dashboard'))
+        self.assertContains(
+            manager_response,
+            reverse('issues:workorder_detail', args=[order.pk]),
+        )
+        self.assertNotContains(manager_response, pending_issue.reference)
