@@ -18,7 +18,7 @@
 | 07 AI hybrid routing | Verified | Cloudflare Clef-flash is the only active classifier. Mocked automated tests pass; system and migration checks pass. Integrated real evaluation passed 20/20 calls and decisions, 10/10 clear direct routes, zero incorrect direct routes, 4/4 multi-department detections, 2/2 unrelated reviews and the safety case. Automatic routing remains disabled by default and was not enabled. Previous BART findings are retained at `docs/phase07_bart_historical_evaluation.md`. |
 | 08 Duplicate prevention and community priority | Integrated on main | Phase 08 commits were pushed and merged in PR #8; verification evidence is recorded in the implementation log. |
 | 09 Exception monitoring and analytics | Verified / ready with environment limitations | Admin and department-scoped monitoring/analytics are implemented. Focused suite: 14 passed; full suite: 129 passed; system, migration drift, showmigrations, compile and diff checks pass. Live browser check was not run because browser automation is unavailable and prior loopback binding was denied; Django Client covers role and dashboard behavior. Local commits are recorded in the Phase 09 log. |
-| 10 Testing, UI polish, demo and viva | In Progress | Baseline full suite: 129 passed. Current coverage spans the approved matrix. Remaining deliverables: safe synthetic demo seeding, explicit test matrix/evidence report, setup verification from an isolated checkout, UI review and demo script. |
+| 10 Testing, UI polish, demo and viva | Verified / ready with environment limitations | Added guarded synthetic seeding, T01–T30 evidence mapping, demo script and small responsive/focus improvements. Fresh isolated install/migrate/seed/check/full suite passed; 135 tests passed and all migrations applied. Live browser/visual rehearsal remains unverified because of the documented environment limitation. |
 
 ## Important pending checks
 
@@ -31,5 +31,6 @@
 - Canonical project state is maintained at `docs/PROJECT_STATE.md`.
 - Phase 08 is integrated in PR #8 at `7a78fae`; phase commits `681db37`, `d638674` and `c6001e6` are on its branch.
 - Phase 09 merged in PR #9 at `de5b8fb`; its phase commits remain on `phase/09-monitoring` and `origin/phase/09-monitoring`.
-- Phase 10 branch: `phase/10-demo`, based on integrated `main` at `de5b8fb`; no Phase 10 commits or pushes yet.
+- Phase 10 branch: `phase/10-demo`, based on integrated `main` at `de5b8fb`; local implementation, test and style commits are present. No push or merge performed.
+- Phase 10 acceptance evidence and walkthrough: `docs/test_report.md` and `docs/demo_script.md`. Synthetic seeding is `python manage.py seed_demo`; it refuses existing data and prints generated local credentials only once.
 - The V3.1 plan, shared contract and master index are absent from the current tree after `3eca584`; approved versions were read from `3eca584^` in Git history before implementation. The local numbered Phase 09 plan remains ignored by Git.
