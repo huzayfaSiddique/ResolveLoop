@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
 a { color: var(--accent); }
-a:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 1rem max(1.25rem, calc((100% - 1160px)/2)); background: var(--paper); border-bottom: 1px solid var(--line); }
 .brand { color: var(--ink); font-size: 1.2rem; font-weight: 750; text-decoration: none; }
 .topbar nav { display: flex; gap: 1.25rem; }
@@ -78,4 +78,4 @@ th, td { padding: .7rem .85rem; border-bottom: 1px solid var(--line); white-spac
 .workflow-form input:not([type="checkbox"]):not([type="radio"]), .workflow-form select, .workflow-form textarea { display: block; width: 100%; max-width: 680px; padding: .6rem .7rem; border: 1px solid #b9c3d2; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
 .workflow-form input[type="checkbox"], .workflow-form input[type="radio"] { margin-right: .4rem; }
 .workflow-form ul.errorlist, .error-note { color: #b42318; }
-@media (max-width: 700px) { .page-shell { grid-template-columns: 1fr; gap: .5rem; padding-top: 1rem; } .sidebar { padding: .25rem 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); } .sidebar p:not(.sidebar-label), .sidebar a { display: none; } .topbar { padding-inline: 1rem; } }
+@media (max-width: 700px) { .page-shell { grid-template-columns: 1fr; gap: .5rem; padding-top: 1rem; } .sidebar { padding: .25rem 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); } .sidebar p:not(.sidebar-label), .sidebar a { display: none; } .topbar { align-items: flex-start; padding-inline: 1rem; } .topbar nav { flex-wrap: wrap; justify-content: flex-end; gap: .5rem; } }
