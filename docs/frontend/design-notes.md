@@ -62,6 +62,16 @@ Browser checks at 320px reported no horizontal overflow for landing, About, logi
 
 Current final screenshots include `ui5-home-desktop.png`, `ui5-home-1024.png`, `ui5-home-768.png`, `ui5-home-mobile.png`, `ui5-home-320.png`, `ui5-login-desktop.png`, `ui5-login-mobile.png`, `ui5-signup-desktop.png`, `ui5-signup-mobile.png`, `ui2-report-form.png`, `ui2-issue-detail-desktop.png`, `ui2-verification-form.png`, `ui3-admin-desktop.png`, `ui3-admin-mobile.png`, `ui3-manager-desktop.png`, `ui3-manager-mobile.png`, `ui3-worker-desktop.png`, `ui3-worker-mobile.png`, `ui3-routing-review.png`, `ui5-routing-mobile.png`, `ui4-analytics-desktop.png`, `ui5-forbidden-page.png`, `ui6-about-desktop.png` and `ui6-about-mobile.png`. All report/example text visible in these images is synthetic seed content.
 
+## Backend-to-screen follow-up audit — 2026-12-11
+
+Reviewing the rendered Issue and WorkOrder pages against their actual model fields found that the interface showed current status but hid useful workflow evidence: reporter detail did not identify the owning departments or show completion remarks, and the WorkOrder page did not surface its recorded routing, acknowledgement, assignment, start and completion times. The Issue page now lists each visible required order with its department, state, completion remarks and protected evidence link. The WorkOrder page now presents the recorded milestone timestamps and links back to the parent issue. The parent reporter-check stage uses the actual verification/closure timestamps. Department task text and request comments remain on their scoped staff surfaces.
+
+The follow-up was checked with `manage.py check`, targeted template compilation and `git diff --check`. Updated Issue and WorkOrder pages were rendered with isolated synthetic seed data at desktop and 390px widths; both reported no horizontal overflow at 320px. The temporary screenshots live in the active Codex workspace scratch directory, while the committed evidence set remains the original UI-0–UI-6 review.
+
+## Owner-directed experience follow-up — 2026-12-11
+
+The owner asked to apply the original whole-site direction to the live project, including a distinct ResolveLoop logo, understandable forms, and interactive work progress. The shared shell now uses a three-node loop mark. Report intake is grouped into four sections and advances only after the current required fields are valid; its backend form names and submission remain unchanged, and all fields remain visible without JavaScript. Worker queue cards and the order detail now render the assigned → in progress → completed sequence from the actual WorkOrder status, using both a circular meter and labeled stages. The completed worker state and report intake transition were reviewed with synthetic data on the live Django templates; no backend or provider behavior changed.
+
 ## Selected art direction
 
 Use the resolution-atlas concept as the foundation, with a purpose-built system rather than a direct mockup conversion:

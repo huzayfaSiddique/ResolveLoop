@@ -82,3 +82,49 @@ document.querySelectorAll("[data-progressive-formset]").forEach((formset) => {
 
     updateAddButton();
 });
+
+document.querySelectorAll("[data-guided-form]").forEach((form) => {
+    const steps = [...form.querySelectorAll("[data-form-step]")];
+    const tabs = [...form.querySelectorAll("[data-step-button]")];
+    const next = form.querySelector("[data-step-next]");
+    const back = form.querySelector("[data-step-back]");
+    const count = form.querySelector("[data-step-count]");
+    const submitActions = form.querySelector("[data-guided-submit]");
+    if (!steps.length || !tabs.length || !next || !back) return;
+
+    const firstError = steps.findIndex((step) => step.querySelector(".errorlist, .field-error"));
+    let current = firstError < 0 ? 0 : firstError;
+    const show = (index, focus = false) => {
+        current = index;
+        steps.forEach((step, stepIndex) => {
+            if (stepIndex === index) step.dataset.active = "true";
+            else delete step.dataset.active;
+        });
+        tabs.forEach((tab, stepIndex) => {
+            if (stepIndex === index) tab.setAttribute("aria-current", "step");
+            else tab.removeAttribute("aria-current");
+            tab.disabled = stepIndex > index + 1;
+        });
+        back.hidden = index === 0;
+        next.hidden = index === steps.length - 1;
+        if (submitActions) submitActions.hidden = index !== steps.length - 1;
+        count.textContent = `Section ${index + 1} of ${steps.length}`;
+        if (focus) steps[index].querySelector("input, select, textarea")?.focus();
+    };
+    const validCurrentStep = () => {
+        const fields = [...steps[current].querySelectorAll("input, select, textarea")];
+        const invalid = fields.find((field) => !field.checkValidity());
+        if (!invalid) return true;
+        invalid.reportValidity();
+        invalid.focus();
+        return false;
+    };
+    tabs.forEach((tab, index) => tab.addEventListener("click", () => {
+        if (index <= current || (index === current + 1 && validCurrentStep())) show(index, true);
+    }));
+    next.addEventListener("click", () => {
+        if (validCurrentStep()) show(Math.min(current + 1, steps.length - 1), true);
+    });
+    back.addEventListener("click", () => show(Math.max(current - 1, 0), true));
+    show(current);
+});

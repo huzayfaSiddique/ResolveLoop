@@ -1,5 +1,6 @@
+{% load static %}
 <header class="topbar">
-    <a class="brand" href="{% url 'issues:home' %}" aria-label="ResolveLoop home"><span class="brand-mark" aria-hidden="true">R</span><span class="brand-name">Resolve<span class="brand-light">Loop</span></span></a>
+    <a class="brand" href="{% url 'issues:home' %}" aria-label="ResolveLoop home"><img class="brand-mark" src="{% static 'images/resolve-loop-mark.svg' %}?v=7" alt="" width="38" height="38"><span class="brand-name">Resolve<span class="brand-light">Loop</span></span></a>
     <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
     <nav id="primary-navigation" class="main-nav" aria-label="Main navigation">
         {% if user.is_authenticated %}

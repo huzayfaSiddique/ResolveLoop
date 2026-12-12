@@ -10,7 +10,7 @@
         <li class="journey-done"><span>01</span><strong>Reported</strong><small>{{ issue.created_at|date:"M j, Y" }}</small></li>
         <li class="{% if issue.status == 'pending_review' %}journey-current{% else %}journey-done{% endif %}"><span>02</span><strong>Human review</strong><small>{% if issue.status == 'pending_review' %}Waiting for routing{% else %}Routing decided{% endif %}</small></li>
         <li class="{% if issue.status == 'open' or issue.status == 'in_progress' or issue.status == 'reopened' %}journey-current{% elif issue.status == 'awaiting_verification' or issue.status == 'closed' %}journey-done{% else %}journey-upcoming{% endif %}"><span>03</span><strong>Department work</strong><small>{% if required_order_count %}{{ completed_order_count }}/{{ required_order_count }} required orders complete{% else %}Awaiting route{% endif %}</small></li>
-        <li class="{% if issue.status == 'awaiting_verification' %}journey-current{% elif issue.status == 'closed' %}journey-done{% else %}journey-upcoming{% endif %}"><span>04</span><strong>Reporter check</strong><small>{% if issue.status == 'closed' %}Outcome verified{% elif issue.status == 'awaiting_verification' %}Your review is needed{% else %}Follows completed work{% endif %}</small></li>
+        <li class="{% if issue.status == 'awaiting_verification' %}journey-current{% elif issue.status == 'closed' %}journey-done{% else %}journey-upcoming{% endif %}"><span>04</span><strong>Reporter check</strong><small>{% if issue.status == 'closed' %}Accepted {{ issue.closed_at|date:"M j, Y, P" }}{% elif issue.status == 'awaiting_verification' %}Review requested {{ issue.awaiting_verification_at|date:"M j, Y, P" }}{% else %}Follows completed work{% endif %}</small></li>
     </ol>
     {% if issue.status == 'reopened' %}<p class="journey-rework">Rework is underway after the reporter asked for another attempt.</p>{% endif %}
     <div class="card">
@@ -34,12 +34,13 @@
         <section class="card progress-panel">
             <div class="section-heading-row"><div><p class="eyebrow">CONNECTED DEPARTMENT WORK</p><h2>Department progress</h2></div><strong class="progress-count">{{ completed_order_count }}/{{ required_order_count }} work orders complete</strong></div>
             {% if required_order_count %}<progress class="resolution-progress" value="{{ completed_order_count }}" max="{{ required_order_count }}" aria-label="{{ completed_order_count }} of {{ required_order_count }} work orders complete">{{ completed_order_count }} of {{ required_order_count }}</progress>{% endif %}
-            <p class="muted">Completed work stays open for reporter verification before this issue can be closed.</p>
+            <p class="muted">{% if issue.status == 'closed' %}You accepted the completed work; the report is now closed.{% elif issue.status == 'awaiting_verification' %}All required work is complete. Your decision will close the report or send it back for rework.{% else %}Each department task remains connected to this report. The reporter makes the final decision after all required work is complete.{% endif %}</p>
             <ul class="work-order-progress">
                 {% for order in visible_work_orders %}
                     <li>
-                        {% if is_owner %}{{ order.get_status_display }}{% else %}<strong><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }}</a></strong> · {{ order.department.name }} · {{ order.get_status_display }}{% endif %}
-                        {% if order.completed_at %}<span class="muted">Completed {{ order.completed_at|date:"M j, Y, P" }}</span>{% endif %}
+                        <div class="work-order-progress-heading"><strong><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }}</a></strong><span>{{ order.department.name }}</span><span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></div>
+                        {% if order.completed_at %}<p class="muted">Completed {{ order.completed_at|date:"M j, Y, P" }}</p>{% endif %}
+                        {% if order.resolution_remarks %}<p class="preserve-lines">{{ order.resolution_remarks }}</p>{% endif %}
                         {% if order.resolution_photo %}<a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a>{% endif %}
                     </li>
                 {% endfor %}

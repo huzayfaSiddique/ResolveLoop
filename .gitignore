@@ -8,3 +8,4 @@ staticfiles/
 *.log
 course_files/
 ResolveLoop_implementation*/
+ResolveLoop*/

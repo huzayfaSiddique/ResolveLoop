@@ -7,9 +7,9 @@
     <meta name="description" content="ResolveLoop brings issue reporting, coordinated work and accountable resolution into one clear loop.">
     <meta name="theme-color" content="#f4f2eb">
     <title>{% block title %}ResolveLoop{% endblock %} | ResolveLoop</title>
-    <link rel="icon" type="image/svg+xml" href="{% static 'images/resolve-loop-mark.svg' %}?v=6">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=14">
-    <script src="{% static 'js/app.js' %}?v=13" defer></script>
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/resolve-loop-mark.svg' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=19">
+    <script src="{% static 'js/app.js' %}?v=16" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -20,6 +20,6 @@
             {% block content %}{% endblock %}
         </main>
     </div>
-    <footer class="site-footer"><span class="footer-mark" aria-hidden="true">R.</span><span>ResolveLoop</span><span class="footer-divider" aria-hidden="true"></span><span>Issues In. Solutions Out.</span><a href="{% url 'issues:about' %}">How it works</a></footer>
+    <footer class="site-footer"><img class="footer-mark" src="{% static 'images/resolve-loop-mark.svg' %}?v=7" alt="" width="24" height="24"><span class="footer-brand">Resolve<span class="brand-light">Loop</span></span><span class="footer-divider" aria-hidden="true"></span><span>Issues In. Solutions Out.</span><a href="{% url 'issues:about' %}">How it works</a></footer>
 </body>
 </html>

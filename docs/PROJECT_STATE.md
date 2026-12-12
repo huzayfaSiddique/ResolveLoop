@@ -4,7 +4,7 @@
 
 - Product baseline: V3.1. Governance: AGENTS.md v1.2; phase-wise approval and handover rules apply.
 - Runtime: Python 3.14.4, Django 5.2.20, Pillow 13.0.0 in `.venv`.
-- Current work: Phase 11 — Frontend V2 redesign, Verified on `phase/11-frontend`; UI-0–UI-5 complete. Local commits prepared; push/merge remain with the owner.
+- Current work: Phase 11 — Frontend V2 redesign and owner-directed experience follow-up, Verified on `phase/11-frontend`; UI-0–UI-5 complete. Shared logo, guided report intake, and worker progress visualization refined without backend contract changes. Local commits prepared; push/merge remain with the owner.
 - Phases 01–10 are integrated into `main`; Phase 10 merged in PR #10 at `7abe2ec`.
 - Git baseline: Phase 11 branch `phase/11-frontend` was created from clean, updated `main` at `7abe2ec`.
 
