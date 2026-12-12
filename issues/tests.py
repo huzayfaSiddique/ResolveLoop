@@ -25,12 +25,19 @@ class PublicPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'issues/home.html')
         self.assertContains(response, 'Issues In. Solutions Out.')
+        self.assertContains(response, 'Create your account')
+        self.assertContains(response, 'verify the outcome')
+        self.assertContains(response, 'Skip to main content')
+        self.assertContains(response, 'id="primary-navigation"')
+        self.assertContains(response, 'aria-controls="primary-navigation"')
 
     def test_about_page_uses_shared_layout(self):
         response = self.client.get(reverse('issues:about'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'issues/about.html')
-        self.assertContains(response, 'semester MVP')
+        self.assertContains(response, 'A report should always have')
+        self.assertContains(response, 'People remain responsible for every decision.')
+        self.assertNotContains(response, 'Operational features will be added')
 
     def test_unknown_page_is_not_found(self):
         self.assertEqual(self.client.get('/not-a-page/').status_code, 404)
@@ -168,6 +175,14 @@ class ReporterPortalTests(TestCase):
         self.assertEqual(issue.routing_method, Issue.RoutingMethod.MANUAL_REVIEW)
         self.assertFalse(issue.severity_confirmed)
         self.assertEqual(issue.updates.filter(action='issue_created').count(), 1)
+
+    def test_report_form_discloses_hosted_classification_boundary(self):
+        response = self.client.get(reverse('issues:issue_create'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Reports are private by default.')
+        self.assertContains(response, 'may be sent to the hosted classifier when AI routing is enabled.')
+        self.assertContains(response, 'Private and reporter-marked critical reports are not sent.')
 
     def test_whitespace_required_fields_are_rejected(self):
         response = self.client.post(reverse('issues:issue_create'), self.issue_data(title='   '))
@@ -543,7 +558,9 @@ class ManualWorkflowViewTests(TestCase):
         self.assertEqual(order.assigned_to, self.worker)
 
         self.login(self.worker)
-        self.assertContains(self.client.get(reverse('issues:worker_dashboard')), order.reference)
+        worker_dashboard = self.client.get(reverse('issues:worker_dashboard'))
+        self.assertContains(worker_dashboard, order.reference)
+        self.assertContains(worker_dashboard, '0/1 work orders complete')
         self.assertEqual(self.client.get(reverse('issues:workorder_start', args=[order.pk])).status_code, 405)
         start_url = reverse('issues:workorder_start', args=[order.pk])
         csrf_client = self.client_class(enforce_csrf_checks=True)

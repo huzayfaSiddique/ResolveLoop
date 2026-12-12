@@ -44,6 +44,10 @@ Do not reread unrelated lectures or historical plans for every small task. Do no
 
 ## 4. Spec-driven planning, execution and approvals
 
+### Approved frontend execution exception — 2026-12-11
+
+For the owner-authorized Phase 11 V2 frontend redesign, the owner approved continuous execution through UI-0–UI-5 without routine design, package, or transition approvals. The V2 implementation plan and frontend governance override define the authorized scope. This exception applies only to frontend presentation work; all backend governance, security and AI/provider requirements remain in force. Frontend work may use modern native HTML, CSS, JavaScript, SVG and Canvas techniques without the backend course-technique restriction. Do not add frameworks, build pipelines, runtime dependencies, endpoints, business rules, or backend changes beyond minimal, read-only presentation context that is reviewed and tested. Preserve ordinary review, security, testing, small-commit and three-repair-attempt requirements. Do not push unless the destination remote and branch are authorized.
+
 Major phase execution plan must state: phase and objective; relevant spec/contract references; existing state and dependencies; affected files; implementation sequence; acceptance criteria and test commands; risks, assumptions and decisions needing approval. Keep it concise because detailed phase plans already exist. A human may approve the phase and its concrete plan together; no redundant second approval is needed when both are explicit.
 
 After approval: implement in small logical units, test as you go, update the task tracker, review changes, commit locally when appropriate, run regression checks and hand over. At the phase boundary, report results and readiness, and present the concise next-phase execution plan for approval in the same handover when possible. Do not begin the next major phase before its plan is approved. Minor authorized fixes do not need another plan approval. Do not require a separate environmental waiver merely to request approval of the next plan.
@@ -60,6 +64,8 @@ When clarification is necessary, describe the exact question, impact, viable alt
 Sequential implementation is the default. Parallel subagents are allowed only if available, independent, scoped to distinct files and given the same contracts. Coordinate model/migration ownership; integrate and test centrally. Never delegate outside approved scope or transfer sensitive data to unapproved services.
 
 ## 5. Course-first stack and architecture
+
+For the owner-authorized Phase 11 V2 frontend redesign only, the course-technique preference does not restrict the choice of native CSS and JavaScript techniques. Existing Django templates, HTML, CSS and native JavaScript remain the runtime architecture; do not introduce a frontend framework, build pipeline, or unapproved runtime dependency. Backend course-first architecture and all contracts below remain unchanged.
 
 - Python compatible with Django 5.2 LTS (use the installed supported version), Django 5.2.x, SQLite, HTML, CSS, DTL, Pillow and Python standard library. Use a local virtual environment; record tested dependency versions. Approved classifier: Cloudflare Workers AI `@cf/cloudflare/clef-flash`, called through the Phase 07 standard-library HTTP adapter; no Transformers/PyTorch classifier stack.
 - Use Django's native MVT, ORM, forms/Form and ModelForm, generic CBVs and FBVs, built-in User, Groups, permissions, sessions, templates, messages, admin, named URLs and pagination as taught. Choose the simplest appropriate technique; no artificial use of every lecture concept in every view.

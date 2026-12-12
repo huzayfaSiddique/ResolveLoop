@@ -36,3 +36,23 @@
 - **Fallback:** Missing credentials, disabled AI, ineligible privacy/severity, provider failures, malformed responses, ambiguous/unsafe scores, unavailable departments or managers all preserve the saved issue and use Super Admin review. Manual routing stays available. Automatic routing remains disabled until the integrated production-adapter evaluation passes the release gate.
 - **Approval:** Explicit user approval in the Phase 07 migration conversation: provider replacement and execution plan approved; privacy boundary and single-department missing-runner-up behavior explicitly approved.
 - **Affected specifications:** AI-related clauses in `AGENTS.md`, README, V3.1 plan, shared contract, master index, Phase 07 and Phase 10 plans; Phase 07 tests/evaluation guidance; project state, implementation log and viva guide.
+
+## D-005 — Frontend experience upgrade
+
+- **Context:** The integrated Django workflows are functional, but the shared site shell, public entry, account screens and role workspaces do not present those capabilities with a coherent, discoverable visual experience. Some copy still describes completed features as future work.
+- **Decision:** Upgrade the presentation layer as Phase 11 using Django templates and the existing vanilla CSS asset. Use an editorial operations-studio visual direction with clear role workspaces, meaningful status hierarchy, responsive layouts and accessible forms/navigation.
+- **Boundaries:** Preserve all backend workflows, URLs, data contracts, permission checks, private visibility and AI/provider behavior. Add no framework, runtime dependency, remote asset, or unrelated product feature.
+- **Rationale:** This improves the user-facing experience while retaining the course-aligned MVT architecture and keeps the frontend explainable to the student team.
+- **Implementation note:** Visual review revealed the existing Worker template expected parent progress values that its view did not supply. The approved scope allows read-only display context; the view now annotates required/completed order counts without changing workflow behavior.
+- **Approval:** Explicit user instruction on 2026-12-11: “just change the frontend … from landing page to signup page … each and every bit in screen … takes this software to next level.”
+- **Affected specification:** `docs/FRONTEND_UPGRADE_SPEC.md`.
+
+## D-006 — Replace rejected V1 frontend direction with owner-authorized V2 redesign
+
+- **Context:** The owner rejected the previously implemented Phase 11 V1 visual direction and authorized a complete frontend redesign across UI-0–UI-5. The owner explicitly approved continuous execution, modern native HTML/CSS/JavaScript techniques, rendered concept comparison, browser screenshot review and real workflow verification.
+- **Decision:** Treat D-005's V1 art direction as superseded. Use the V2 implementation plan and frontend governance override as the active frontend scope. Preserve Django templates and all backend behavior, permissions, data contracts, security/privacy rules and the Cloudflare Clef-flash integration. Do not add a framework, build pipeline, runtime dependency, endpoint, business rule, or unrelated backend change.
+- **Design exploration:** Three concepts were rendered with synthetic sample data: editorial list, dark operations console and resolution atlas. The resolution atlas is selected as the base because it makes the report → coordinated work → verification lifecycle visible and reflows well at a narrow viewport. The production direction will refine it with distinctive signal-orange and acid-lime wayfinding accents, warm neutral surfaces, ink typography, compact operational lists and role-specific compositions.
+- **Rationale:** ResolveLoop's differentiator is accountable handoff and verification; the interface should make this journey legible rather than foreground generic dashboard metrics.
+- **Approval:** Explicit owner authorization in the conversation dated 2026-12-11: “I authorize the complete ResolveLoop frontend redesign” and “Continue autonomously from UI-0 through UI-5”.
+- **Consequences:** No routine approval pause is required between frontend work packages. Existing backend governance and approval boundaries continue unchanged. D-005 remains historical and is not erased.
+- **Affected documents:** AGENTS.md (frontend-only execution exception), docs/FRONTEND_UPGRADE_SPEC.md (marked superseded), docs/PROJECT_STATE.md, docs/IMPLEMENTATION_LOG.md and docs/VIVA_GUIDE.md.

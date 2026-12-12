@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}Department priority board{% endblock %}
+{% block title %}Department work queue{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="eyebrow">DEPARTMENT MANAGER</p><h1>Department priority board</h1><p class="lead">Prioritized non-cancelled work in your department. Choose a worker and deadline from the work-order detail page.</p></header>
-<section class="summary-grid" aria-label="Department work summary">
-    <article class="metric-card"><h2>Department</h2><p>{{ dashboard_metrics.department.name }}</p></article>
+<header class="page-heading">
+    <p class="eyebrow">DEPARTMENT MANAGER · {{ dashboard_metrics.department.name }}</p>
+    <h1>Give each task a clear owner.</h1>
+    <p class="lead">This workspace shows only your department’s orders. Review severity, acknowledge work, assign an eligible worker and set a deadline.</p>
+    <nav class="dashboard-links" aria-label="Department tools"><a href="#manager-priority-heading">Open work queue ↓</a><a href="#worker-load-heading">Check active workload ↓</a><a href="{% url 'issues:analytics' %}">Department analytics ↗</a></nav>
+</header>
+<section class="summary-grid" aria-label="Current department counts">
     <article class="metric-card"><h2>Non-cancelled orders</h2><p>{{ dashboard_metrics.department_work_order_count }}</p></article>
     <article class="metric-card"><h2>Cancelled orders</h2><p>{{ dashboard_metrics.cancelled_work_orders }}</p></article>
     <article class="metric-card"><h2>Distinct issues involved</h2><p>{{ dashboard_metrics.department_issue_involvement }}</p></article>
@@ -11,41 +15,42 @@
     <article class="metric-card"><h2>Overdue work orders</h2><p>{{ dashboard_metrics.overdue_work_orders }}</p></article>
     <article class="metric-card"><h2>Pending requests</h2><p>{{ dashboard_metrics.pending_requests }}</p></article>
 </section>
-<section class="analytics-section">
-    <h2>Worker active workload</h2>
-    <div class="table-scroll"><table>
-        <thead><tr><th scope="col">Worker</th><th scope="col">Assigned or in-progress orders</th></tr></thead>
-        <tbody>
-            {% for worker in dashboard_metrics.worker_workloads %}
-                <tr><th scope="row">{{ worker.assigned_to__username }}</th><td>{{ worker.active_order_count }}</td></tr>
-            {% empty %}<tr><td colspan="2">No workers have active assigned work.</td></tr>{% endfor %}
-        </tbody>
-    </table></div>
-</section>
-{% include 'issues/exception_center.html' %}
-<form method="get" class="filter-form card">
-    <h2>Filter the board</h2>
+
+<form method="get" class="filter-form card" aria-label="Filter department work">
+    <h2>Refine department work</h2>
     {{ priority_filter.as_p }}
-    <div class="form-actions"><button type="submit">Apply filters</button> <a href="{% url 'issues:manager_dashboard' %}">Clear filters</a></div>
+    <div class="form-actions"><button type="submit">Apply filters</button><a href="{% url 'issues:manager_dashboard' %}">Clear filters</a></div>
 </form>
+
 <section aria-labelledby="manager-priority-heading">
-    <h2 id="manager-priority-heading">Department work ({{ page_obj.paginator.count }})</h2>
+    <header class="section-heading-row"><div><p class="eyebrow">YOUR DEPARTMENT’S NEXT ACTION</p><h2 id="manager-priority-heading">Work queue <span class="queue-count">{{ page_obj.paginator.count }}</span></h2></div><p class="muted">Queue order reflects the existing parent priority rules.</p></header>
     <div class="work-order-section">
         {% for order in priority_orders %}
             <article class="work-order-card">
-                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.get_status_display }}</p>
+                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p>
                 <h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>
                 <p>{{ order.department.name }} · {{ order.issue.location }}</p>
-                {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% endif %}
+                {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% else %}<p>No worker assigned yet.</p>{% endif %}
                 {% if order.deadline %}<p>Deadline: {{ order.deadline|date:"M j, Y, P" }}</p>{% endif %}
                 {% include 'issues/priority_summary.html' with issue=order.issue %}
+                <a class="text-link" href="{% url 'issues:workorder_detail' order.pk %}">Open work order ↗</a>
             </article>
         {% empty %}<p class="card">No work matches these filters.</p>{% endfor %}
     </div>
     {% include 'partials/pagination.html' %}
 </section>
-<section class="work-order-section" aria-labelledby="pending-requests-heading"><h2 id="pending-requests-heading">Pending department requests ({{ pending_requests|length }})</h2>
-    {% for item in pending_requests %}<article class="work-order-card"><h3>{{ item.get_request_type_display }} · {{ item.issue.reference }}</h3><p>{{ item.comment }}</p><a href="{% url 'issues:workorder_detail' item.work_order_id %}">View my department work order</a></article>
-    {% empty %}<p class="card">No department requests are awaiting review.</p>{% endfor %}
+
+<section class="work-order-section" aria-labelledby="pending-requests-heading">
+    <header class="section-heading-row"><div><p class="eyebrow">WAITING FOR REVIEW</p><h2 id="pending-requests-heading">Department requests <span class="queue-count">{{ pending_requests|length }}</span></h2></div></header>
+    {% for item in pending_requests %}<article class="work-order-card"><h3>{{ item.get_request_type_display }} · {{ item.issue.reference }}</h3><p class="preserve-lines">{{ item.comment }}</p><a href="{% url 'issues:workorder_detail' item.work_order_id %}">View the related work order</a></article>{% empty %}<p class="card">No department requests are awaiting review.</p>{% endfor %}
+</section>
+
+{% include 'issues/exception_center.html' %}
+
+<section class="analytics-section" aria-labelledby="worker-load-heading">
+    <header class="section-heading-row"><div><p class="eyebrow">ASSIGNED + IN PROGRESS</p><h2 id="worker-load-heading">Worker active workload</h2></div></header>
+    <div class="table-scroll"><table><thead><tr><th scope="col">Worker</th><th scope="col">Active work orders</th></tr></thead><tbody>
+        {% for worker in dashboard_metrics.worker_workloads %}<tr><th scope="row">{{ worker.assigned_to__username }}</th><td>{{ worker.active_order_count }}</td></tr>{% empty %}<tr><td colspan="2">No workers have active assigned work.</td></tr>{% endfor %}
+    </tbody></table></div>
 </section>
 {% endblock %}

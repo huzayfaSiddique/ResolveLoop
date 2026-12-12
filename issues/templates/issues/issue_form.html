@@ -2,10 +2,21 @@
 {% block title %}{% if issue %}Edit report{% else %}Report an issue{% endif %}{% endblock %}
 {% block content %}
 <section class="page-heading"><p class="eyebrow">REPORTER PORTAL</p><h1>{% if issue %}Edit report{% else %}Report an issue{% endif %}</h1><p class="lead">Share what happened and where. Routing is reviewed separately; you do not choose a responsible department.</p></section>
-<form method="post" enctype="multipart/form-data" class="card issue-form">
+<aside class="privacy-note"><span>VISIBILITY</span><p>Reports are private by default. If you make one organization-visible, its title and description may be sent to the hosted classifier when AI routing is enabled. Private and reporter-marked critical reports are not sent. Do not include confidential details in a visible report.</p></aside>
+<form method="post" enctype="multipart/form-data" class="card issue-form" data-guided-form>
     {% csrf_token %}
-    {{ form.non_field_errors }}
-    {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
-    <div class="form-actions"><button type="submit">Save report</button><a href="{% if issue %}{% url 'issues:issue_detail' issue.pk %}{% else %}{% url 'issues:my_reports' %}{% endif %}">Cancel</a></div>
+    {% include 'partials/form_errors.html' with form=form %}
+    <nav class="form-stepper" aria-label="Report form sections" data-form-stepper>
+        <button type="button" aria-current="step" data-step-button="0"><span>01</span> The issue</button>
+        <button type="button" data-step-button="1"><span>02</span> Where</button>
+        <button type="button" data-step-button="2"><span>03</span> Context</button>
+        <button type="button" data-step-button="3"><span>04</span> Evidence</button>
+    </nav>
+    <fieldset class="form-step" data-form-step="0"><legend>Describe the issue</legend><p class="form-step-intro">Start with a short title, then explain what is happening.</p>{% for field in form %}{% if field.name == 'title' or field.name == 'description' %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}</fieldset>
+    <fieldset class="form-step" data-form-step="1"><legend>Pinpoint the location</legend><p class="form-step-intro">A clear location helps the right people understand where to start.</p>{% for field in form %}{% if field.name == 'location' or field.name == 'asset_identifier' %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}</fieldset>
+    <fieldset class="form-step" data-form-step="2"><legend>Add context</legend><p class="form-step-intro">Choose the closest category and set severity. Routing is reviewed by staff.</p>{% for field in form %}{% if field.name == 'category' or field.name == 'severity' %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}{% for field in form %}{% if field.name == 'is_visible' %}<div class="form-field form-field-check"><label for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}</fieldset>
+    <fieldset class="form-step" data-form-step="3"><legend>Attach useful evidence</legend><p class="form-step-intro">Photos and a PDF are optional. Add only files that help explain the issue.</p>{% for field in form %}{% if field.name == 'photo' or field.name == 'attachment' %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}<p class="file-feedback" data-upload-feedback aria-live="polite">Selected files stay in this form until you submit.</p></fieldset>
+    <div class="form-step-controls"><button type="button" class="button-secondary" data-step-back hidden>Back</button><span data-step-count aria-live="polite">Section 1 of 4</span><button type="button" data-step-next>Continue <span aria-hidden="true">→</span></button></div>
+    <div class="form-actions" data-guided-submit><button type="submit">{% if issue %}Save changes{% else %}Review and submit report{% endif %}</button><a href="{% if issue %}{% url 'issues:issue_detail' issue.pk %}{% else %}{% url 'issues:my_reports' %}{% endif %}">Cancel</a></div>
 </form>
 {% endblock %}

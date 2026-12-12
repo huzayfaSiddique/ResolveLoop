@@ -4,7 +4,7 @@
             <h2 id="exception-center-heading">Exception center</h2>
             <p class="muted">Read-only status as of {{ monitoring_as_of|date:"M j, Y, P" }}. These reminders do not change or close work.</p>
         </div>
-        <a class="button-link" href="{% url 'issues:analytics' %}">View analytics</a>
+        {% if request.resolver_match.url_name != 'analytics' %}<a class="button-link" href="{% url 'issues:analytics' %}">View analytics</a>{% endif %}
     </div>
     <div class="exception-grid">
         {% for group in monitoring_groups %}

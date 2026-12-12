@@ -1,14 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}About{% endblock %}
 {% block content %}
-<section class="hero">
-    <p class="eyebrow">ABOUT THE PROJECT</p>
-    <h1>One place to follow an issue through resolution.</h1>
-    <p class="lead">ResolveLoop is a semester MVP built with Django, SQLite and server-rendered templates.</p>
-</section>
-<section class="card">
-    <h2>Project approach</h2>
-    <p>The plan combines human-reviewed department routing, community-informed prioritization, cross-department coordination and visible follow-up for stalled work.</p>
-    <p>This foundation phase provides the shared site layout and public project pages. Operational features will be added in their approved phases.</p>
-</section>
+<section class="about-hero"><p class="eyebrow">WHY RESOLVELOOP EXISTS</p><h1>A report should always have <span class="headline-accent">a next move.</span></h1><p class="lead">One issue record stays attached to each decision: people report, an administrator reviews routing, managers coordinate department work, and reporters decide whether the outcome is enough.</p></section>
+<section class="about-story"><div class="story-index">THE PRACTICE<br><span>KEEP THE HANDOFF ACCOUNTABLE</span></div><div><h2>Notice it.<br>Own the work.<br>Confirm it.</h2></div><div class="story-copy"><p>ResolveLoop connects an issue to the people and departments responsible for its resolution, while keeping the next step visible to the reporter.</p><p>Community impact offers context rather than a verified headcount. Managers keep responsibility for assignment. Exception reminders bring stalled work into view without changing it. People remain responsible for every decision.</p><a class="text-link" href="{% url 'issues:issue_list' %}">Explore organization-visible reports <span aria-hidden="true">→</span></a></div></section>
+<section class="principle-row"><article><span>01</span><h3>Useful context</h3><p>Clear location, details and evidence help a person decide what to do next.</p></article><article><span>02</span><h3>Named ownership</h3><p>Managers coordinate departments and assign people; software does not choose workers.</p></article><article><span>03</span><h3>Reporter verification</h3><p>Completed work stays open until the person who raised the issue accepts it.</p></article></section>
 {% endblock %}

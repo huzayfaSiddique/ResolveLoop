@@ -1,15 +1,21 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Your workspace{% endblock %}
 {% block content %}
-<section class="hero"><p class="eyebrow">ACCOUNT</p><h1>Your ResolveLoop dashboard</h1></section>
-<section class="card">
-    {% if role %}<h2>{{ role }}</h2><p>Welcome, {{ user.get_username }}.</p>{% else %}<h2>Account needs review</h2><p>An administrator must check your role and department setup.</p>{% endif %}
-    <nav class="dashboard-links" aria-label="Issue tools">
-        <a href="{% url 'issues:issue_list' %}">Community board</a>
-        <a href="{% url 'issues:issue_create' %}">Report an issue</a>
-        <a href="{% url 'issues:my_reports' %}">My reports</a>
-        <a href="{% url 'issues:affected_issues' %}">Issues I joined</a>
-    </nav>
-    <p>Issue routing and department work tools are added in later phases.</p>
+{% if role %}
+<header class="reporter-welcome">
+    <p class="eyebrow">REPORTER WORKSPACE</p>
+    <h1>What needs<br>attention?</h1>
+    <p class="lead">Welcome back, {{ user.get_username }}. Start a clear report or pick up where you left off.</p>
+    <a class="button-link button-large" href="{% url 'issues:issue_create' %}">Report an issue <span aria-hidden="true">↗</span></a>
+</header>
+<section class="reporter-links" aria-labelledby="reporter-links-title">
+    <div class="section-heading-row"><div><p class="eyebrow">YOUR RECORDS</p><h2 id="reporter-links-title">Follow the work</h2></div><span class="role-note">Signed in as {{ role }}</span></div>
+    <a class="reporter-link" href="{% url 'issues:my_reports' %}"><span class="reporter-link-index">01</span><span><strong>My reports</strong><small>Track issues you have raised.</small></span><span class="reporter-link-arrow" aria-hidden="true">↗</span></a>
+    <a class="reporter-link" href="{% url 'issues:affected_issues' %}"><span class="reporter-link-index">02</span><span><strong>Issues I joined</strong><small>Follow visible reports you support.</small></span><span class="reporter-link-arrow" aria-hidden="true">↗</span></a>
+    <a class="reporter-link" href="{% url 'issues:issue_list' %}"><span class="reporter-link-index">03</span><span><strong>Community board</strong><small>Browse organization-visible issues.</small></span><span class="reporter-link-arrow" aria-hidden="true">↗</span></a>
 </section>
+<aside class="reporter-note"><span aria-hidden="true">↳</span><p><strong>The last word stays with the reporter.</strong><br>Completed departmental work remains open until you verify the outcome.</p><a href="{% url 'issues:about' %}">How the loop works</a></aside>
+{% else %}
+<section class="notice-panel"><p class="eyebrow">ACCESS NEEDS ATTENTION</p><h1>An administrator needs to review your account.</h1><p>Your role or department setup is incomplete. Contact your organization administrator to restore workspace access.</p></section>
+{% endif %}
 {% endblock %}

@@ -9,7 +9,7 @@
 <section class="issue-list" aria-label="Possible duplicate reports">
     {% for match in duplicates %}
         <article class="issue-card">
-            <div class="issue-card-heading"><span>{{ match.issue.reference }}</span><span class="status-badge">{{ match.issue.get_status_display }}</span></div>
+            <div class="issue-card-heading"><span>{{ match.issue.reference }}</span><span class="status-badge" data-status="{{ match.issue.status }}">{{ match.issue.get_status_display }}</span></div>
             <h2>{{ match.issue.title }}</h2>
             <p>{{ match.issue.location }} · {{ match.issue.impact_count }} reporting affected</p>
             {% if match.issue.asset_identifier %}<p>Asset: {{ match.issue.asset_identifier }}</p>{% endif %}

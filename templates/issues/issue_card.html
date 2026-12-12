@@ -1,7 +1,7 @@
 <article class="issue-card">
     <div class="issue-card-heading">
         <span class="reference">{{ issue.reference }}</span>
-        <span class="status-badge">{{ issue.get_status_display }}</span>
+        <span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span>
     </div>
     <h2><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h2>
     <p class="muted">{{ issue.location }} · {{ issue.created_at|date:"M j, Y" }}</p>

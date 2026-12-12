@@ -1,10 +1,18 @@
 {% extends 'base.html' %}
 {% block title %}Create account{% endblock %}
 {% block content %}
-<section class="card">
-    <h1>Create a Reporter account</h1>
-    <p>Demo registration creates a standard Reporter account. Operational roles are assigned by an administrator.</p>
-    <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Create account</button></form>
-    <p><a href="{% url 'accounts:login' %}">Already registered? Log in</a></p>
+<section class="auth-layout auth-signup">
+    <header class="auth-story">
+        <p class="eyebrow">REPORTER ACCOUNT · START HERE</p>
+        <h1>Start a report.<br>Stay with its outcome.</h1>
+        <p class="lead">Create a reporter account to raise issues, follow departmental progress and confirm whether work is complete.</p>
+        <div class="auth-steps" aria-label="What you can do with a reporter account"><p><span>01</span> Report what needs attention</p><p><span>02</span> Follow the work</p><p><span>03</span> Verify the outcome</p></div>
+    </header>
+    <div class="auth-panel">
+        <p class="eyebrow">CREATE YOUR ACCOUNT</p><h2>Join ResolveLoop</h2><p class="auth-intro">New accounts receive Reporter access. Operational roles are assigned by an administrator.</p>
+        <form method="post" class="auth-form">{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}<button class="button-large" type="submit">Create Reporter account <span aria-hidden="true">↗</span></button></form>
+        <p class="auth-switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+        <p class="auth-privacy"><span aria-hidden="true">◈</span> Reports are private unless you choose to make one organization-visible.</p>
+    </div>
 </section>
 {% endblock %}

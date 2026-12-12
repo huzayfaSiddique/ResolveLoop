@@ -140,13 +140,7 @@ def _duplicate_review_fields(cleaned_data):
 
 
 def home(request):
-    highlights = [
-        'Route organizational issues to the right department',
-        'Let community impact inform issue priority',
-        'Coordinate work across departments',
-        'Make stalled work visible for human follow-up',
-    ]
-    return render(request, 'issues/home.html', {'highlights': highlights})
+    return render(request, 'issues/home.html')
 
 
 class AboutView(TemplateView):
@@ -623,7 +617,17 @@ def worker_dashboard(request):
             'issue__affected_users',
             filter=~Q(issue__affected_users__pk=F('issue__created_by_id')),
             distinct=True,
-        )
+        ),
+        required_order_count=Count(
+            'issue__work_orders',
+            filter=~Q(issue__work_orders__status=WorkOrder.Status.CANCELLED),
+            distinct=True,
+        ),
+        completed_order_count=Count(
+            'issue__work_orders',
+            filter=Q(issue__work_orders__status=WorkOrder.Status.COMPLETED),
+            distinct=True,
+        ),
     ))
     for order in orders:
         order.issue.non_owner_voter_count = order.non_owner_voter_count

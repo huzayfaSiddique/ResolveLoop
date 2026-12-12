@@ -1,6 +1,10 @@
 # ResolveLoop
 
-**Issues In. Solutions Out.** ResolveLoop is a Django semester MVP for organizational issue reporting and resolution. Current implementation includes authenticated issue submission and tracking, visibility-aware browsing, duplicate suggestions with an explicit join-or-continue choice, community impact votes, explainable dynamic priority boards, read-only exception monitoring and scoped analytics, protected evidence, bounded multi-department manual routing, independent work-order progress, manager transfer/collaboration/capacity requests, admin review, worker completion, reporter verification, and explicit rework. Phase 07 uses Cloudflare Workers AI Clef-flash for optional issue classification; automatic routing remains disabled until the integrated evaluation gate passes.
+**Issues In. Solutions Out.** ResolveLoop is a Django semester MVP for organizational issue reporting and resolution. Current implementation includes authenticated issue submission and tracking, visibility-aware browsing, duplicate suggestions with an explicit join-or-continue choice, community impact votes, explainable dynamic priority boards, read-only exception monitoring and scoped analytics, protected evidence, bounded multi-department manual routing, independent work-order progress, manager transfer/collaboration/capacity requests, admin review, worker completion, reporter verification, and explicit rework. Phase 07 uses Cloudflare Workers AI Clef-flash for optional issue classification; automatic routing remains disabled by default.
+
+The current frontend is the owner-authorized Phase 11 V2 redesign: a purpose-built report-to-verification experience with distinct Reporter, Super Admin, Manager and Worker workspaces. It uses Django templates, responsive CSS and small native JavaScript enhancements without a frontend framework, build pipeline or remote asset dependency. The earlier V1 design is retained as superseded history; the current design record and screenshot evidence are in [`docs/frontend/design-notes.md`](docs/frontend/design-notes.md).
+
+![ResolveLoop V2 landing page](docs/frontend/evidence/ui5-home-desktop.png)
 
 ## Setup
 

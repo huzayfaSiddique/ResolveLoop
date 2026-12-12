@@ -1,16 +1,37 @@
 {% extends 'base.html' %}
-{% block title %}Home{% endblock %}
+{% block title %}Issues in. Solutions out.{% endblock %}
 {% block content %}
-<section class="hero">
-    <p class="eyebrow">ORGANIZATIONAL ISSUE RESOLUTION</p>
-    <h1>Issues In. Solutions Out.</h1>
-    <p class="lead">ResolveLoop is a semester project for reporting issues and coordinating their resolution across an organization.</p>
+<section class="home-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">ISSUES IN. SOLUTIONS OUT.</p>
+        <h1>Nothing should<br>vanish between<br><span class="headline-accent">handoffs.</span></h1>
+        <p class="lead">ResolveLoop keeps the report, the departmental work and the final check connected, so people can see what happens next.</p>
+        <div class="hero-actions"><a class="button-link button-large" href="{% if user.is_authenticated %}{% url 'issues:issue_create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">{% if user.is_authenticated %}Report an issue{% else %}Create your account{% endif %} <span aria-hidden="true">↗</span></a><a class="text-link" href="{% url 'issues:about' %}">See how the loop works <span aria-hidden="true">→</span></a></div>
+        <p class="hero-note"><span class="note-check" aria-hidden="true">✓</span> People coordinate the work. The reporter confirms the outcome.</p>
+    </div>
+    <div class="journey-visual" aria-label="The ResolveLoop process: report, coordinate and verify">
+        <div class="journey-visual-head"><span>THE RESOLUTION PATH</span><span>01 — 03</span></div>
+        <svg class="journey-wire" viewBox="0 0 500 360" fill="none" aria-hidden="true" focusable="false">
+            <path d="M95 76 C230 76 152 180 310 180 S270 285 415 285" stroke="currentColor" stroke-width="2" stroke-dasharray="5 8" />
+            <circle cx="95" cy="76" r="7" fill="#d8ec4a" />
+            <circle cx="310" cy="180" r="7" fill="#d8ec4a" />
+            <circle cx="415" cy="285" r="7" fill="#d8ec4a" />
+            <path d="M397 285h18m-7-7 7 7-7 7" stroke="#d8ec4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="journey-stage stage-report"><span>01</span><strong>Report</strong><small>Make the issue clear</small></div>
+        <div class="journey-stage stage-coordinate"><span>02</span><strong>Coordinate</strong><small>Departments own the work</small></div>
+        <div class="journey-stage stage-verify"><span>03</span><strong>Verify</strong><small>Reporter confirms the fix</small></div>
+        <p class="journey-caption">One connected record.<br>Clear ownership at every step.</p>
+    </div>
 </section>
-<section class="card">
-    <h2>What the MVP is designed to support</h2>
-    <ul class="feature-list">
-        {% for highlight in highlights %}<li>{{ highlight }}</li>{% empty %}<li>Project details are being prepared.</li>{% endfor %}
-    </ul>
-    <p class="note">These are project goals; the operational workflows are still being built.</p>
+<section class="proof-strip" aria-label="ResolveLoop principles"><div><span>01</span><strong>One place to speak up</strong></div><div><span>02</span><strong>Clear ownership of work</strong></div><div><span>03</span><strong>People verify the outcome</strong></div></section>
+<section class="home-section">
+    <header class="section-intro"><p class="eyebrow">A SHARED RECORD</p><h2>From “something’s wrong”<br>to “that’s fixed.”</h2><p>Clear ownership and visible progress make every handoff easier to follow.</p></header>
+    <div class="feature-grid">
+        <article class="feature-tile feature-tile-dark"><span class="feature-number">01 / REPORT</span><div class="feature-glyph" aria-hidden="true">↗</div><h3>Make the problem easy to understand.</h3><p>Share the place, details and useful evidence. Keep a report private when it needs to be.</p></article>
+        <article class="feature-tile feature-tile-lime"><span class="feature-number">02 / COORDINATE</span><div class="feature-glyph" aria-hidden="true">⤳</div><h3>Give the work a clear owner.</h3><p>Managers coordinate departments and assign people. Teams keep the original report in view.</p></article>
+        <article class="feature-tile feature-tile-paper"><span class="feature-number">03 / VERIFY</span><div class="feature-glyph" aria-hidden="true">✓</div><h3>Let people confirm the outcome.</h3><p>Reporters review completed work and can ask for explicit rework when an issue remains.</p></article>
+    </div>
 </section>
+<section class="closing-cta"><div><p class="eyebrow">START WITH WHAT NEEDS ATTENTION</p><h2>Give the issue<br>a clear way forward.</h2></div><a class="button-link button-light" href="{% if user.is_authenticated %}{% url 'issues:issue_create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">{% if user.is_authenticated %}Start a report{% else %}Create a reporter account{% endif %} <span aria-hidden="true">↗</span></a></section>
 {% endblock %}

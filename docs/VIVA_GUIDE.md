@@ -1,5 +1,28 @@
 # Viva guide
 
+## Phase 11 — Frontend V2
+
+- **Design decision:** V1 was rejected. V2 explored three independently rendered concepts, compared them against a weighted review rubric and chose the resolution atlas. The final design uses the handoff path itself as the main visual, warm paper surfaces, graphite, signal orange and lime markers. It avoids the former orbit motif and adds no remote fonts, framework or runtime dependency. See `docs/frontend/design-notes.md` and the screenshots in `docs/frontend/evidence/`.
+- **Shared shell:** `templates/base.html` supplies the skip link, role-aware convenience navigation, main landmark, Django messages, favicon and footer. `static/css/style.css` owns design tokens, page composition, breakpoints, visible focus, status treatments and reduced motion.
+- **Native interaction:** `static/js/app.js` collapses mobile navigation, closes it with Escape and restores focus. It announces selected file names with safe `textContent`. On manual routing it reveals the existing pre-rendered formset rows on demand; all ten fields remain present without JavaScript, and Django still owns validation and POST/CSRF handling.
+- **Page intent:** Public pages tell the real report → coordinate → verify story. Signup is explicitly Reporter-only. Reporter/community pages foreground visibility, follow-through and the reporter’s decision. Super Admin, Manager and Worker screens focus on their existing queues, scoped tasks and human actions. Analytics are actual database counts and timestamp averages, with method notes rather than invented charts.
+- **Workflow and security:** Form markup preserves Django fields, names, CSRF tokens and actions. The user interface never changes authorization. Private/visible-report language reflects the Cloudflare boundary; AI scores are called independent suggestions, not certainty. Evidence links remain on the protected view. A 403 screen explains the restriction and offers authorized navigation.
+- **Actual browser evidence:** Playwright screenshots were rendered from the live Django server against an isolated, synthetic SQLite review database at desktop, tablet, phone and 320px widths. A screenshot review found and corrected the tablet hero collision, mobile journey-label collision, rejected V1-like ring backdrop, routing formset overload and separated verification radio controls. The mobile menu was keyboard tested. A complete synthetic report lifecycle was exercised: Super Admin route, Manager acknowledge/assign, Worker start/complete, Reporter verify. The resulting closed issue exists only in `/tmp/resolveloop-frontend-review.sqlite3`; the project database was not used.
+- **Automated evidence:** Current V2 focused and full-suite results are recorded in the Phase 11 V2 implementation-log section. Automated tests do not constitute a formal WCAG audit. Historical Phase 11 V1 checks remain under their original log entry, marked superseded.
+
+### Demo and likely questions
+
+1. Open `/` at desktop and phone sizes. Point to the report, coordination and reporter-check stages; explain that the SVG is a visual map of existing workflow states, not a live metric.
+2. Open signup and login. Explain Reporter-only public registration and why role assignment remains administrative.
+3. As Super Admin, open operations and route a report. Add a second form row and explain progressive enhancement over the unchanged Django formset.
+4. As Manager and Worker, acknowledge, assign, start and complete the task. As the original Reporter, read the resolution remarks and accept or request rework.
+5. Open Analytics and explain count definitions, timestamp sampling and why there are no invented rates or forecast graphics.
+6. **Why Django templates and native JavaScript?** They retain the current server-rendered application architecture and enhance existing forms/routes without a separate framework runtime or build pipeline.
+7. **Does role-aware navigation secure a page?** No. It helps a user find authorized destinations; backend view and object checks remain the security boundary.
+8. **Why does the routing page start with one department task?** The formset remains the same ten-row Django formset. JavaScript only hides blank rows and reveals existing rows when requested; the no-JS server form still renders all rows.
+9. **How was the entire lifecycle verified without touching local data?** A separate temporary settings module pointed the live review server at a disposable synthetic SQLite database and temporary media directory.
+10. **What accessibility evidence exists?** Semantic landmarks/headings, skip link, visible keyboard focus, labeled controls, status text as well as color, Escape-to-close navigation, reduced-motion handling and 320px reflow screenshots. This is evidence, not a WCAG conformance certification.
+
 ## Phase 01 — Foundation
 
 - **MVT:** URL configuration selects a view; views handle requests and render templates. This phase has no domain models.
