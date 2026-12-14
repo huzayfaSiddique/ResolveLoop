@@ -106,6 +106,29 @@ class RolePermissionTests(TestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_super_admin_can_create_user_before_role_and_profile_are_assigned(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='account-admin', password='valid-password-123', email='admin@example.test',
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.post('/admin/auth/user/add/', {
+            'username': 'IT-manager',
+            'password1': 'LongExamplePass!73',
+            'password2': 'LongExamplePass!73',
+            'userprofile-TOTAL_FORMS': '1',
+            'userprofile-INITIAL_FORMS': '0',
+            'userprofile-MIN_NUM_FORMS': '0',
+            'userprofile-MAX_NUM_FORMS': '1',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        user = get_user_model().objects.get(username='IT-manager')
+        self.assertTrue(user.is_active)
+        change_page = self.client.get(f'/admin/auth/user/{user.pk}/change/')
+        self.assertEqual(change_page.status_code, 200)
+        self.assertContains(change_page, 'userprofile-0-department')
+
     def test_admin_cannot_deactivate_worker_with_active_assignment(self):
         worker = self.user_with_role('assigned-worker', WORKER, self.department)
         reporter = self.user_with_role('worker-reporter', REPORTER)

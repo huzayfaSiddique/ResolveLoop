@@ -52,6 +52,11 @@ class UserProfileInlineFormSet(BaseInlineFormSet):
         super().clean()
         if any(self.errors):
             return
+        # During UserAdmin's add flow, this inline is validated before the new
+        # User is saved and receives a primary key. Its many-to-many groups
+        # cannot be read until the subsequent change form.
+        if not self.instance.pk:
+            return
         if self.instance.is_superuser:
             return
         role_names = set(self.instance.groups.values_list('name', flat=True)) & set(ROLE_GROUPS)
@@ -98,7 +103,7 @@ class UserProfileInline(admin.StackedInline):
     model = UserProfile
     formset = UserProfileInlineFormSet
     fields = ('department', 'is_available')
-    extra = 0
+    extra = 1
     max_num = 1
 
 
