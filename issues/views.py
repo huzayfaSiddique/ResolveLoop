@@ -55,6 +55,7 @@ from .workflow import (
     log_event,
     plan_rework,
     request_department_change,
+    review_initial_severity,
     review_department_request,
     start_order,
     verify_issue,
@@ -76,6 +77,7 @@ PRIORITY_WORK_ORDER_PARENT_STATUSES = (
 TIMELINE_ACTION_LABELS = {
     'issue_created': 'Report submitted',
     'issue_edited': 'Report details updated',
+    'severity_changed': 'Super Admin adjusted severity',
     'ai_manual_review': 'AI recommended human review',
     'ai_direct': 'AI recommendation routed for review',
     'issue_routed': 'Department work routed',
@@ -846,7 +848,7 @@ def issue_route(request, pk):
         Issue.objects.filter(status=Issue.Status.PENDING_REVIEW).select_related('created_by', 'category'),
         pk=pk,
     )
-    form = RoutingForm(request.POST or None)
+    form = RoutingForm(request.POST or None, issue=issue)
     formset = DepartmentTaskFormSet(request.POST or None, prefix='departments')
     if request.method == 'POST' and form.is_valid() and formset.is_valid():
         specs = [
@@ -856,15 +858,18 @@ def issue_route(request, pk):
         ]
         try:
             with transaction.atomic():
+                review_initial_severity(
+                    request.user,
+                    issue,
+                    form.cleaned_data['severity'],
+                    form.cleaned_data['severity_reason'],
+                )
                 create_work_orders(
                     request.user,
                     issue,
                     specs,
                     routing_method=Issue.RoutingMethod.MANUAL,
                 )
-                issue.refresh_from_db()
-                issue.severity_confirmed = form.cleaned_data['confirm_severity']
-                issue.save(update_fields=['severity_confirmed', 'updated_at'])
         except ValidationError as error:
             form.add_error(None, error)
         else:

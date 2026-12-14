@@ -72,4 +72,8 @@ All client state is presentation only. Store non-sensitive theme/view/density pr
 
 ## 6. Definition of implementation status
 
+### Manual routing severity review (D-008)
+
+The Reporter supplies an initial severity. During manual routing, the Super Admin selects and confirms the reviewed severity and may correct the Reporter’s value. A reason is required for a correction and is retained in internal audit history. The application recalculates priority from the reviewed severity, community impact and age; it does not automatically calculate severity. Do not expose the audit reason in the Reporter-facing timeline.
+
 Pending / In progress / Implemented / Verified / Blocked. A visual component is not Verified until actual rendering and required interactions are checked. An unavailable browser check is unverified, not a pass. Use existing AGENTS.md risk boundaries, three targeted repair attempts, scoped commits and environment exceptions. No backend modification outside authorized scope. Record necessary presentation adapter diffs, any approved exceptions, and limitations in final handover.

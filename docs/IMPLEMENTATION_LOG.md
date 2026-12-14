@@ -1,5 +1,12 @@
 # Implementation log
 
+## D-008 — Super Admin severity correction during routing (implemented, unverified)
+
+- Added a reviewed-severity selector and conditional reason field to the existing manual route form. The Super Admin must confirm the reviewed value; an unexplained correction is rejected.
+- Added a transactional workflow helper that confirms the selected severity, permits the Super Admin to correct a reported Critical value, and records the old/new severity plus reason in internal-only audit history. Existing priority rendering recalculates from saved severity, impact and age.
+- Updated existing route-request test fixtures to submit the new form fields. Tests and application checks were not run for this focused change; behavior remains unverified.
+- No migration, dependency, URL, permission, or AI-policy change. Approved in D-008 on 2026-12-14.
+
 ## Phase 12 — Frontend V3 interactive workspace (In progress)
 
 - **Scope:** D-007 authorizes the supplied frontend package FE-00–FE-14. Reuse Django templates and current named routes/forms; no new API, schema, dependency, external data access or workflow change.
