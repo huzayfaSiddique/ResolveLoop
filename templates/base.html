@@ -8,10 +8,10 @@
     <meta name="theme-color" content="#f4f2eb">
     <title>{% block title %}ResolveLoop{% endblock %} | ResolveLoop</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'images/resolve-loop-mark.svg' %}?v=7">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=19">
-    <script src="{% static 'js/app.js' %}?v=16" defer></script>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=23">
+    <script src="{% static 'js/app.js' %}?v=19" defer></script>
 </head>
-<body>
+<body{% if request.GET.inspector == '1' %} class="inspector-page"{% endif %}>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {% include 'partials/navbar.html' %}
     <div class="page-shell">
@@ -20,6 +20,13 @@
             {% block content %}{% endblock %}
         </main>
     </div>
+    {% if user.is_authenticated %}<dialog class="command-palette" aria-labelledby="palette-heading" data-command-palette>
+        <header><div><p class="eyebrow">QUICK NAVIGATION</p><h2 id="palette-heading">Find a page or issue</h2></div><button type="button" class="button-secondary" data-palette-close>Close</button></header>
+        <label for="palette-query">Search this workspace</label>
+        <input id="palette-query" type="search" autocomplete="off" aria-controls="palette-results" placeholder="Try a page name or visible issue title" data-palette-query>
+        <p class="palette-status" role="status" aria-live="polite" data-palette-status></p>
+        <ul id="palette-results" data-palette-results></ul>
+    </dialog>{% endif %}
     <footer class="site-footer"><img class="footer-mark" src="{% static 'images/resolve-loop-mark.svg' %}?v=7" alt="" width="24" height="24"><span class="footer-brand">Resolve<span class="brand-light">Loop</span></span><span class="footer-divider" aria-hidden="true"></span><span>Issues In. Solutions Out.</span><a href="{% url 'issues:about' %}">How it works</a></footer>
 </body>
 </html>

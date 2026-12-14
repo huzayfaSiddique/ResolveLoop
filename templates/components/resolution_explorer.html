@@ -1,0 +1,50 @@
+{% load workspace %}
+<section class="resolution-explorer" aria-labelledby="explorer-heading" data-resolution-explorer>
+    <div class="explorer-heading-row">
+        <div><p class="eyebrow">DEPARTMENTAL COORDINATION</p><h3 id="explorer-heading">Resolution Explorer</h3><p class="muted">Each connection links a required department task to this report; lines do not indicate a task sequence.</p></div>
+        <div class="explorer-parent-progress">{% collaboration_loop completed required %}</div>
+    </div>
+    {% if role == 'Super Admin' or role == 'Department Manager' %}{% if pending_request_count %}<p class="explorer-blocker" role="status">{{ pending_request_count }} department request{{ pending_request_count|pluralize }} need review; completed work alone does not clear this blocker.</p>{% endif %}{% endif %}
+    {% if is_owner and has_pending_request %}<p class="explorer-blocker" role="status">A department coordination request is awaiting review; it must be reviewed before you can verify completed work.</p>{% endif %}
+    {% if orders %}
+        {% if show_graph %}
+        <div class="explorer-graph-frame" aria-label="Department task network">
+            <svg class="explorer-graph" viewBox="0 0 760 500" role="group" aria-labelledby="explorer-graph-title explorer-graph-desc">
+                <title id="explorer-graph-title">{{ issue.reference }} departmental task network</title>
+                <desc id="explorer-graph-desc">The graph shows {{ visible_count }} departmental task{{ visible_count|pluralize }} permitted for this account. Overall progress is {{ completed }} of {{ required }} required work orders. Select a department node to inspect its task.</desc>
+                {% for node in nodes %}<line class="explorer-connector" x1="380" y1="250" x2="{{ node.x }}" y2="{{ node.y }}" aria-hidden="true"/>{% endfor %}
+                <g class="explorer-center" aria-label="Parent report {{ issue.reference }}: {{ issue.get_status_display }}">
+                    <circle class="explorer-center-track" cx="380" cy="250" r="63" pathLength="100"/>
+                    <circle class="explorer-center-progress" cx="380" cy="250" r="63" pathLength="100" stroke-dasharray="{{ fraction }} 100"/>
+                    <circle class="explorer-center-disc" cx="380" cy="250" r="55"/>
+                    <text x="380" y="242" text-anchor="middle" class="explorer-center-ref">{{ issue.reference }}</text>
+                    <text x="380" y="265" text-anchor="middle" class="explorer-center-status">{{ issue.get_status_display }}</text>
+                </g>
+                {% for node in nodes %}<g class="explorer-node" data-explorer-node data-order-id="{{ node.order.pk }}" role="button" tabindex="0" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="Select {{ node.order.department.name }} task {{ node.order.reference }}, {{ node.order.get_status_display }}" transform="translate({{ node.x }} {{ node.y }})">
+                    <circle r="51" class="explorer-node-disc" data-status="{{ node.order.status }}"/>
+                    <text y="-6" text-anchor="middle" class="explorer-node-department">{{ node.order.department.name|truncatechars:15 }}</text>
+                    <text y="13" text-anchor="middle" class="explorer-node-state">{{ node.order.get_status_display|truncatechars:16 }}</text>
+                    <text y="31" text-anchor="middle" class="explorer-node-ref">{{ node.order.reference }}</text>
+                </g>{% endfor %}
+            </svg>
+        </div>
+        {% else %}<p class="explorer-many-note">This report has {{ required }} required tasks. The complete task list below is the clearest view at this size.</p>{% endif %}
+        <div class="explorer-node-list" role="group" aria-label="Select a departmental task">
+            {% for order in orders %}<button type="button" class="explorer-node-button" data-explorer-select="{{ order.pk }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"><span class="explorer-node-dot" data-status="{{ order.status }}" aria-hidden="true"></span><span><strong>{{ order.department.name }}</strong><small>{{ order.reference }} · {{ order.get_status_display }}</small></span></button>{% endfor %}
+        </div>
+        <div class="explorer-details" data-explorer-details aria-live="polite">
+            {% for order in orders %}<article class="explorer-task-detail{% if forloop.first %} is-selected{% endif %}" data-explorer-detail="{{ order.pk }}">
+                <div class="explorer-task-title"><div><p class="eyebrow">{{ order.reference }} · {{ order.department.name }}</p><h4>{{ order.get_status_display }}</h4></div>{% resolution_loop order.status 'order' True %}</div>
+                {% if role == 'Super Admin' or role == 'Department Manager' or role == 'Worker' %}<p class="preserve-lines">{{ order.task_description }}</p>{% endif %}
+                {% if role == 'Super Admin' or role == 'Department Manager' or role == 'Worker' %}{% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% else %}<p>Worker assignment is pending.</p>{% endif %}{% endif %}
+                {% if order.deadline %}<p>Deadline: <time datetime="{{ order.deadline|date:'c' }}">{{ order.deadline|date:"M j, Y, P" }}</time></p>{% endif %}
+                {% if order.completed_at %}<p>Completed <time datetime="{{ order.completed_at|date:'c' }}">{{ order.completed_at|date:"M j, Y, P" }}</time></p>{% endif %}
+                {% if order.resolution_remarks %}<p class="preserve-lines">{{ order.resolution_remarks }}</p>{% endif %}
+                {% if order.resolution_photo %}<p><a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion evidence</a></p>{% endif %}
+                <a class="button-link" href="{% url 'issues:workorder_detail' order.pk %}">{% if is_owner %}View department progress{% elif role == 'Super Admin' %}Open task and available actions{% elif role == 'Department Manager' %}Open department task{% elif role == 'Worker' %}Open assigned task{% else %}View task progress{% endif %}</a>
+            </article>{% endfor %}
+        </div>
+    {% else %}
+        <p class="explorer-empty">{% if required %}No active work orders are visible in this workspace.{% else %}Not routed yet. No required work orders are recorded.{% endif %}</p>
+    {% endif %}
+</section>

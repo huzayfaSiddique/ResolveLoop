@@ -1,0 +1,7 @@
+<section class="card ai-routing-panel" aria-labelledby="ai-routing-heading">
+    <div class="section-heading-row"><div><p class="eyebrow">SAVED ROUTING REVIEW</p><h2 id="ai-routing-heading">AI suggestion and route decision</h2></div><span class="status-badge">{{ issue.get_routing_method_display }}</span></div>
+    {% if issue.classifier_result.decision.message %}<p>{{ issue.classifier_result.decision.message }}</p>{% elif issue.classifier_result.error %}<p>No department scores were saved. Manual review remains available.</p>{% else %}<p>No classification detail was recorded for this report.</p>{% endif %}
+    {% if issue.classifier_result.model %}<p class="muted">Recorded model: {{ issue.classifier_result.model }}</p>{% endif %}
+    {% if issue.classifier_result.scores %}<ul class="ai-score-list">{% for item in issue.classifier_result.scores %}<li><span>{{ item.label }}</span><meter min="0" max="1" value="{{ item.score }}" aria-label="{{ item.label }} relevance score {{ item.score|floatformat:3 }}">{{ item.score }}</meter><strong>{{ item.score|floatformat:3 }}</strong></li>{% endfor %}</ul><p class="muted">Independent relevance signals; values may overlap and are not calibrated probabilities.</p>{% endif %}
+    {% if issue.status == 'pending_review' %}<a class="button-link" href="{% url 'issues:issue_route' issue.pk %}">Review and route</a>{% endif %}
+</section>

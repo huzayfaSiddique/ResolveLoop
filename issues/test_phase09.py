@@ -369,6 +369,24 @@ class Phase09MonitoringTests(TestCase):
         self.assertEqual(issue.status, Issue.Status.OPEN)
         self.assertIsNone(issue.closed_at)
 
+    def test_analytics_status_chart_uses_role_scoped_real_counts(self):
+        local_issue = self.create_issue(title='Local department chart issue')
+        other_issue = self.create_issue(title='Other department chart issue')
+        self.create_order(local_issue, status=WorkOrder.Status.ASSIGNED)
+        self.create_order(other_issue, department=self.other_department, status=WorkOrder.Status.COMPLETED)
+
+        self.client.force_login(self.manager)
+        manager_response = self.client.get(reverse('issues:analytics'))
+        manager_chart = manager_response.context['status_chart']
+        self.assertEqual(manager_chart['total'], 1)
+        self.assertEqual(manager_chart['heading'], 'IT work-order states')
+        self.assertNotContains(manager_response, 'Other department chart issue')
+
+        self.client.force_login(self.admin)
+        admin_response = self.client.get(reverse('issues:analytics'))
+        self.assertEqual(admin_response.context['status_chart']['total'], 2)
+        self.assertContains(admin_response, 'Parent issue states')
+
     def test_exception_center_links_use_existing_admin_and_scoped_manager_routes(self):
         pending_issue = self.create_issue(
             title='Delayed admin review link',

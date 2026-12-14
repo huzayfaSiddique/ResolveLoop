@@ -17,26 +17,15 @@
 </section>
 
 <form method="get" class="filter-form card" aria-label="Filter department work">
+    <input type="hidden" name="board_view" value="{{ request.GET.board_view|default:'lanes' }}"><input type="hidden" name="board_sort" value="{{ request.GET.board_sort|default:'priority' }}"><input type="hidden" name="board_term" value="{{ request.GET.board_term }}">
     <h2>Refine department work</h2>
     {{ priority_filter.as_p }}
     <div class="form-actions"><button type="submit">Apply filters</button><a href="{% url 'issues:manager_dashboard' %}">Clear filters</a></div>
 </form>
 
 <section aria-labelledby="manager-priority-heading">
-    <header class="section-heading-row"><div><p class="eyebrow">YOUR DEPARTMENT’S NEXT ACTION</p><h2 id="manager-priority-heading">Work queue <span class="queue-count">{{ page_obj.paginator.count }}</span></h2></div><p class="muted">Queue order reflects the existing parent priority rules.</p></header>
-    <div class="work-order-section">
-        {% for order in priority_orders %}
-            <article class="work-order-card">
-                <p><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · <span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></p>
-                <h3><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.issue.title }}</a></h3>
-                <p>{{ order.department.name }} · {{ order.issue.location }}</p>
-                {% if order.assigned_to %}<p>Assigned worker: {{ order.assigned_to.get_username }}</p>{% else %}<p>No worker assigned yet.</p>{% endif %}
-                {% if order.deadline %}<p>Deadline: {{ order.deadline|date:"M j, Y, P" }}</p>{% endif %}
-                {% include 'issues/priority_summary.html' with issue=order.issue %}
-                <a class="text-link" href="{% url 'issues:workorder_detail' order.pk %}">Open work order ↗</a>
-            </article>
-        {% empty %}<p class="card">No work matches these filters.</p>{% endfor %}
-    </div>
+    <header class="section-heading-row"><div><p class="eyebrow">YOUR DEPARTMENT’S NEXT ACTION</p><h2 id="manager-priority-heading">Work board <span class="queue-count">{{ page_obj.paginator.count }}</span></h2></div><p class="muted">Queue order reflects the existing parent priority rules.</p></header>
+    {% include 'components/board.html' %}
     {% include 'partials/pagination.html' %}
 </section>
 

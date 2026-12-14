@@ -1,12 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Operations queue{% endblock %}
+{% block title %}Operations workspace{% endblock %}
 {% block content %}
-<header class="page-heading">
-    <p class="eyebrow">SUPER ADMIN · ORGANIZATION OPERATIONS</p>
-    <h1>Decisions first.<br>Then the follow-through.</h1>
-    <p class="lead">Review reports that need human routing, keep requests moving and spot stalled work. Priority is calculated when this page loads.</p>
-    <nav class="dashboard-links" aria-label="Administration tools"><a href="#priority-issues-heading">Open priority queue ↓</a><a href="#exception-center-heading">Review exceptions ↓</a><a href="{% url 'issues:analytics' %}">Open analytics ↗</a></nav>
-</header>
+<header class="page-heading workspace-heading"><div><p class="eyebrow">SUPER ADMIN / ORGANIZATION</p><h1>Resolution workspace</h1><p class="lead">Follow each issue from first report to the reporter’s final check.</p></div><a class="button-link" href="{% url 'issues:issue_create' %}">Report an issue</a></header>
+<form method="get" class="board-filter" aria-label="Filter resolution board">{{ board_form.as_p }}<input type="hidden" name="board_view" value="{{ request.GET.board_view|default:'lanes' }}"><input type="hidden" name="board_sort" value="{{ request.GET.board_sort|default:'priority' }}"><input type="hidden" name="board_term" value="{{ request.GET.board_term }}"><button type="submit">Filter board</button><a href="{% url 'issues:admin_dashboard' %}">Reset</a></form>
+{% include 'components/board.html' %}
+{% if board_page.has_other_pages %}<nav class="pagination" aria-label="Board pages">{% if board_page.has_previous %}<a href="?{{ board_query }}&board_page={{ board_page.previous_page_number }}">Previous board page</a>{% endif %}<span>Page {{ board_page.number }} of {{ board_page.paginator.num_pages }}</span>{% if board_page.has_next %}<a href="?{{ board_query }}&board_page={{ board_page.next_page_number }}">Next board page</a>{% endif %}</nav>{% endif %}
+<details class="workspace-secondary"><summary>Priority queue, exceptions and department coordination</summary>
 <section class="summary-grid" aria-label="Current organization counts">
     <article class="metric-card"><h2>Total issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>
     <article class="metric-card"><h2>Active unresolved</h2><p>{{ dashboard_metrics.active_unresolved_issues }}</p></article>
@@ -19,6 +18,7 @@
 </section>
 
 <form method="get" class="filter-form card" aria-label="Filter unresolved reports">
+    <input type="hidden" name="board_view" value="{{ request.GET.board_view|default:'lanes' }}"><input type="hidden" name="board_sort" value="{{ request.GET.board_sort|default:'priority' }}"><input type="hidden" name="board_term" value="{{ request.GET.board_term }}">
     <h2>Refine the priority queue</h2>
     {{ priority_filter.as_p }}
     <div class="form-actions"><button type="submit">Apply filters</button><a href="{% url 'issues:admin_dashboard' %}">Clear filters</a></div>
@@ -72,4 +72,10 @@
     <header class="section-heading-row"><div><p class="eyebrow">DEPARTMENT WORK</p><h2 id="active-orders-heading">Work orders</h2></div></header>
     <ul class="compact-record-list">{% for order in work_orders %}<li><a href="{% url 'issues:workorder_detail' order.pk %}"><strong>{{ order.reference }}</strong> · {{ order.issue.reference }} · {{ order.issue.title }}</a><span>{{ order.department.name }} · {{ order.get_status_display }}</span></li>{% empty %}<li>No work orders yet.</li>{% endfor %}</ul>
 </section>
+</details>
+<dialog class="issue-inspector" aria-labelledby="inspector-title" data-issue-inspector>
+    <header class="inspector-header"><div><p class="eyebrow">ISSUE INSPECTOR</p><h2 id="inspector-title">Issue details</h2></div><button type="button" class="button-secondary" data-inspector-close aria-label="Close issue inspector">Close</button></header>
+    <p class="inspector-loading" data-inspector-status role="status" aria-live="polite">Loading authorized issue details…</p>
+    <iframe title="Authorized issue details" data-inspector-frame hidden></iframe>
+</dialog>
 {% endblock %}

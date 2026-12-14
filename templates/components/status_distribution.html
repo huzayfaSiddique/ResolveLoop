@@ -1,0 +1,4 @@
+<section class="status-distribution card" aria-labelledby="status-distribution-heading">
+    <header><p class="eyebrow">CURRENT DATABASE SNAPSHOT</p><h2 id="status-distribution-heading">{{ status_chart.heading }}</h2><p class="muted">{{ status_chart.total }} {{ status_chart.total_label }} · exact counts appear beside each state.</p></header>
+    <ul>{% for item in status_chart.items %}<li data-status="{{ item.key }}"><a class="status-chart-link" href="{{ item.url }}" aria-label="View {{ item.count }} {{ item.label }} in the scoped workspace"><div><strong>{{ item.label }}</strong><span>{{ item.count }}</span></div><span class="status-bar-track" aria-hidden="true"><span style="--bar-value: {{ item.percent }}%"></span></span><small>Open matching work ↗</small></a></li>{% endfor %}</ul>
+</section>

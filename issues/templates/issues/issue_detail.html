@@ -1,11 +1,19 @@
 {% extends 'base.html' %}
+{% load workspace %}
 {% block title %}{{ issue.reference }}{% endblock %}
 {% block content %}
-<article class="issue-detail">
+<article class="issue-detail" data-issue-detail data-issue-id="{{ issue.pk }}">
     <p class="eyebrow issue-status-line">{{ issue.reference }} <span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span></p>
     <h1>{{ issue.title }}</h1>
     <p class="lead">{{ issue.location }} · Reported {{ issue.created_at|date:"M j, Y, P" }}</p>
     <div class="detail-tags"><span class="detail-tag{% if not issue.is_visible %} detail-tag-private{% endif %}">{% if issue.is_visible %}Organization-visible report{% else %}Private report{% endif %}</span>{% if issue.category %}<span class="detail-tag">{{ issue.category.name }}</span>{% endif %}</div>
+    <section class="detail-loop-panel" aria-label="Issue lifecycle and priority">
+        {% resolution_loop issue.status %}
+        <div class="detail-loop-context">
+            <p class="eyebrow">CURRENT RESOLUTION STATE</p><p><strong>{{ issue.get_status_display }}</strong></p>
+        </div>
+    </section>
+    {% if priority_details %}{% priority_breakdown priority_details %}{% endif %}
     <ol class="resolution-journey" aria-label="Issue resolution stages">
         <li class="journey-done"><span>01</span><strong>Reported</strong><small>{{ issue.created_at|date:"M j, Y" }}</small></li>
         <li class="{% if issue.status == 'pending_review' %}journey-current{% else %}journey-done{% endif %}"><span>02</span><strong>Human review</strong><small>{% if issue.status == 'pending_review' %}Waiting for routing{% else %}Routing decided{% endif %}</small></li>
@@ -22,31 +30,24 @@
         {% endif %}
         {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">View attached photo</a></p>{% endif %}
         {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Download attached PDF</a></p>{% endif %}
-        <div class="issue-actions-row"><p class="impact-count"><span aria-hidden="true">◉</span> {{ issue.impact_count }} reporting affected</p>
-        {% if can_vote %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}">{% csrf_token %}<button type="submit" name="action" value="{% if has_voted %}unjoin{% else %}join{% endif %}">{% if has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button></form>{% endif %}
+        <div class="issue-actions-row"><p class="impact-count" data-affected-count><span aria-hidden="true">◉</span> {{ issue.impact_count }} reporting affected</p>
+        {% if can_vote %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}" data-async-vote>{% csrf_token %}<button type="submit" name="action" value="{% if has_voted %}unjoin{% else %}join{% endif %}">{% if has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button><span class="async-form-status" data-async-status role="status" aria-live="polite"></span></form>{% endif %}
         </div>
-        {% if is_owner and issue.status == 'pending_review' and not issue.work_orders.exists %}<p><a href="{% url 'issues:issue_edit' issue.pk %}">Edit report</a></p>{% endif %}
-        {% if user.is_superuser and issue.status == 'pending_review' %}<p><a href="{% url 'issues:issue_delete' issue.pk %}">Delete eligible test report</a></p>{% endif %}
+        {% if is_owner and issue.status == 'pending_review' and not issue.work_orders.exists %}<p><a target="_top" href="{% url 'issues:issue_edit' issue.pk %}">Edit report</a></p>{% endif %}
+        {% if user.is_superuser and issue.status == 'pending_review' %}<p><a target="_top" href="{% url 'issues:issue_delete' issue.pk %}">Delete eligible test report</a></p>{% endif %}
         {% if can_verify %}<p><a class="button-link" href="{% url 'issues:issue_verify' issue.pk %}">Review completed work</a></p>{% endif %}
         {% if can_plan_rework %}<p><a class="button-link" href="{% url 'issues:issue_rework' issue.pk %}">Plan rework</a></p>{% endif %}
     </div>
+    {% if can_view_ai_routing and issue.classifier_result %}{% include 'components/ai_routing_panel.html' %}{% endif %}
     {% if can_view_order_progress %}
         <section class="card progress-panel">
             <div class="section-heading-row"><div><p class="eyebrow">CONNECTED DEPARTMENT WORK</p><h2>Department progress</h2></div><strong class="progress-count">{{ completed_order_count }}/{{ required_order_count }} work orders complete</strong></div>
-            {% if required_order_count %}<progress class="resolution-progress" value="{{ completed_order_count }}" max="{{ required_order_count }}" aria-label="{{ completed_order_count }} of {{ required_order_count }} work orders complete">{{ completed_order_count }} of {{ required_order_count }}</progress>{% endif %}
+            {% collaboration_loop completed_order_count required_order_count %}
             <p class="muted">{% if issue.status == 'closed' %}You accepted the completed work; the report is now closed.{% elif issue.status == 'awaiting_verification' %}All required work is complete. Your decision will close the report or send it back for rework.{% else %}Each department task remains connected to this report. The reporter makes the final decision after all required work is complete.{% endif %}</p>
-            <ul class="work-order-progress">
-                {% for order in visible_work_orders %}
-                    <li>
-                        <div class="work-order-progress-heading"><strong><a href="{% url 'issues:workorder_detail' order.pk %}">{{ order.reference }}</a></strong><span>{{ order.department.name }}</span><span class="status-badge" data-status="{{ order.status }}">{{ order.get_status_display }}</span></div>
-                        {% if order.completed_at %}<p class="muted">Completed {{ order.completed_at|date:"M j, Y, P" }}</p>{% endif %}
-                        {% if order.resolution_remarks %}<p class="preserve-lines">{{ order.resolution_remarks }}</p>{% endif %}
-                        {% if order.resolution_photo %}<a href="{% url 'issues:evidence' 'resolution_photo' order.pk %}">View completion photo</a>{% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
+{% resolution_explorer issue explorer_work_orders completed_order_count required_order_count role pending_request_count is_owner has_pending_coordination_request %}
         </section>
     {% endif %}
-    <p><a href="{% url 'issues:issue_list' %}">Back to community board</a></p>
+    {% include 'components/activity_timeline.html' %}
+    <p><a target="_top" href="{% url 'issues:issue_list' %}">Back to community board</a></p>
 </article>
 {% endblock %}

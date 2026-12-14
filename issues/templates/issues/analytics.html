@@ -6,6 +6,7 @@
     <h1>{% if dashboard_metrics.role == 'Super Admin' %}Organization analytics{% else %}Department analytics{% endif %}</h1>
     <p class="lead">Current database counts and valid timestamp averages. Calculated on page load at {{ monitoring_as_of|date:"M j, Y, P" }}; no predictions or automatic actions.</p>
 </header>
+{% include 'components/status_distribution.html' %}
 {% if dashboard_metrics.role == 'Super Admin' %}
     <section class="summary-grid" aria-label="Organization metrics">
         <article class="metric-card"><h2>Total parent issues</h2><p>{{ dashboard_metrics.total_issues }}</p></article>

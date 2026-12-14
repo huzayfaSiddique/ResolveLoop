@@ -1,11 +1,15 @@
-<article class="issue-card">
+{% load workspace %}
+<article class="issue-card" data-issue-card data-issue-id="{{ issue.pk }}" data-priority-score="{{ issue.priority_details.score|default:0 }}" data-priority-urgent="{{ issue.priority_details.urgent|yesno:'true,false' }}" data-created-at="{{ issue.created_at|date:'U' }}">
     <div class="issue-card-heading">
         <span class="reference">{{ issue.reference }}</span>
-        <span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span>
+        <span class="issue-card-lifecycle">{% resolution_loop issue.status 'issue' True %}<span class="status-badge" data-status="{{ issue.status }}">{{ issue.get_status_display }}</span></span>
     </div>
-    <h2><a href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h2>
+    <h2><a data-palette-item href="{% url 'issues:issue_detail' issue.pk %}">{{ issue.title }}</a></h2>
     <p class="muted">{{ issue.location }} · {{ issue.created_at|date:"M j, Y" }}</p>
     {% if issue.category %}<p class="muted">{{ issue.category.name }}</p>{% endif %}
     <p>{{ issue.description|truncatewords:28 }}</p>
-    <p class="impact-count">{{ issue.impact_count }} reporting affected</p>
+    {% include 'issues/priority_summary.html' with issue=issue %}
+    <div class="issue-actions-row"><p class="impact-count" data-affected-count>{{ issue.impact_count }} reporting affected</p>
+        {% if issue.is_visible and issue.created_by_id != request.user.pk and issue.status != 'awaiting_verification' and issue.status != 'closed' %}<form method="post" action="{% url 'issues:issue_vote' issue.pk %}" data-async-vote>{% csrf_token %}<button type="submit" name="action" value="{% if issue.user_has_voted %}unjoin{% else %}join{% endif %}">{% if issue.user_has_voted %}Remove my vote{% else %}I'm affected too{% endif %}</button></form>{% endif %}
+    </div>
 </article>

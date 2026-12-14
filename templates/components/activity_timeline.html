@@ -1,0 +1,15 @@
+{% load workspace %}
+<section class="card activity-timeline" aria-labelledby="activity-timeline-heading">
+    <header class="section-heading-row"><div><p class="eyebrow">RECORDED EVENTS</p><h2 id="activity-timeline-heading">Issue activity</h2></div><span class="muted">Chronological · {{ timeline_events|length }} shown</span></header>
+    {% if timeline_older_count %}<p class="muted">Showing the latest 50 events. {{ timeline_older_count }} earlier event{{ timeline_older_count|pluralize }} are not shown.</p>{% endif %}
+    <ol class="activity-events">
+        {% for event in timeline_events %}<li>
+            <span class="activity-marker" aria-hidden="true"></span>
+            <div><strong>{{ event.label }}</strong><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"M j, Y, P" }}</time>
+                {% if event.request_type %}<p>{{ event.request_type }} request · {{ event.request_state }}</p>{% endif %}
+                {% if event.previous_status and event.new_status and event.previous_status != event.new_status %}<p>{{ event.previous_status|event_label }} → {{ event.new_status|event_label }}</p>{% endif %}
+                {% if event.work_order_url %}<a href="{{ event.work_order_url }}">Open related work order</a>{% endif %}
+            </div>
+        </li>{% empty %}<li class="activity-empty">No visible workflow events have been recorded.</li>{% endfor %}
+    </ol>
+</section>
