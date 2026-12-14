@@ -228,6 +228,40 @@ def apply_ai_routing(issue, classifier_result, *, automatic_enabled=False):
 
 
 @transaction.atomic
+def review_initial_severity(actor, issue, severity, reason=''):
+    """Confirm or correct a Reporter severity during Super Admin routing."""
+    _role_required(actor, 'Super Admin')
+    current_issue = _locked_issue(issue)
+    if current_issue.status != Issue.Status.PENDING_REVIEW:
+        raise ValidationError('Only a pending report can have its initial severity reviewed.')
+    if severity not in Issue.Severity.values:
+        raise ValidationError('Choose a valid severity.')
+
+    reason = reason.strip() if isinstance(reason, str) else ''
+    previous_severity = current_issue.severity
+    severity_changed = severity != previous_severity
+    if severity_changed and not reason:
+        raise ValidationError('Explain why you are changing the reported severity.')
+
+    current_issue.severity = severity
+    current_issue.severity_confirmed = True
+    current_issue.save(update_fields=['severity', 'severity_confirmed', 'updated_at'])
+    if severity_changed:
+        log_event(
+            current_issue,
+            actor,
+            'severity_changed',
+            comment=(
+                f'Severity changed from {Issue.Severity(previous_severity).label} '
+                f'to {Issue.Severity(severity).label}. Reason: {reason}'
+            ),
+            previous_status=current_issue.status,
+            new_status=current_issue.status,
+        )
+    return current_issue
+
+
+@transaction.atomic
 def create_work_orders(actor, issue, specs, routing_method='manual'):
     """Create one initial manual route with a bounded set of required orders."""
     _role_required(actor, 'Super Admin')

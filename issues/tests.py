@@ -409,6 +409,7 @@ class ManualWorkflowViewTests(TestCase):
             'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
             'departments-0-department': self.department.pk,
             'departments-0-task_description': 'Inspect the roof and repair the leak.',
+            'severity': self.issue.severity, 'severity_reason': '',
             'confirm_severity': 'on',
         })
         self.assertEqual(response.status_code, 302)
@@ -448,6 +449,7 @@ class ManualWorkflowViewTests(TestCase):
             'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
             'departments-0-department': self.department.pk,
             'departments-0-task_description': 'Inspect the roof and repair the leak.',
+            'severity': self.issue.severity, 'severity_reason': '',
             'confirm_severity': 'on',
         })
         self.assertRedirects(response, reverse('issues:issue_detail', args=[self.issue.pk]))
@@ -562,6 +564,7 @@ class ManualWorkflowViewTests(TestCase):
         self.issue.save(update_fields=['is_visible'])
         self.login(self.admin)
         response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'severity': self.issue.severity, 'severity_reason': '',
             'confirm_severity': 'on',
             'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
             'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
@@ -589,6 +592,7 @@ class ManualWorkflowViewTests(TestCase):
     def test_routing_rejects_exact_duplicate_department_task_pair(self):
         self.login(self.admin)
         response = self.client.post(reverse('issues:issue_route', args=[self.issue.pk]), {
+            'severity': self.issue.severity, 'severity_reason': '',
             'confirm_severity': 'on',
             'departments-TOTAL_FORMS': '10', 'departments-INITIAL_FORMS': '0',
             'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
@@ -638,6 +642,7 @@ class ManualWorkflowViewTests(TestCase):
             'departments-MIN_NUM_FORMS': '1', 'departments-MAX_NUM_FORMS': '10',
             'departments-0-department': empty_department.pk,
             'departments-0-task_description': 'Check the reading room.',
+            'severity': self.issue.severity, 'severity_reason': '',
             'confirm_severity': 'on',
         })
         self.assertEqual(response.status_code, 200)

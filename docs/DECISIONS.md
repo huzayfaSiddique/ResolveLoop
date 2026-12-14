@@ -1,5 +1,14 @@
 # Decisions
 
+## D-008 — Super Admin may correct provisional severity during routing
+
+- **Context:** Reporters provide an initial severity. The Super Admin's manual routing form only confirmed that value, although the owner expects the reviewer to correct it when the report supports a different severity.
+- **Alternatives:** Keep confirmation-only behavior; calculate severity automatically; allow the Super Admin to select a reviewed severity during routing.
+- **Decision:** Allow the Super Admin to select the reviewed severity during manual routing. Require a reason when it differs from the reporter's value, and require explicit confirmation before routing. Record any change in the internal audit history. Existing deterministic priority calculation continues to use the reviewed severity, community impact and age; severity itself is not automatically calculated.
+- **Approval:** Explicit owner instruction in the conversation: “admin can change” (2026-12-14), referring to the Super Admin severity correction proposed immediately before this decision.
+- **Consequences:** No schema, dependency, URL, role or AI policy change. The route form, workflow helper, frontend contract, tests and viva documentation must reflect the reviewed value and reason. The change reason is kept out of the Reporter-facing timeline.
+- **Status:** Approved.
+
 ## D-001 — Continuous phase execution policy
 
 - **Context:** The initial operating policy required human approval at each phase gate. The human later amended root `AGENTS.md` to authorize execution of the approved V3.1 scope through Phase 10 without separate phase approvals.

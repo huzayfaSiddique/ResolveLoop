@@ -226,10 +226,42 @@ DepartmentTaskFormSet = forms.formset_factory(
 
 
 class RoutingForm(forms.Form):
+    severity = forms.ChoiceField(
+        choices=Issue.Severity.choices,
+        label='Reviewed severity',
+        help_text=(
+            'Adjust the reporter’s provisional severity if the report supports a different level.'
+        ),
+    )
+    severity_reason = forms.CharField(
+        required=False,
+        label='Reason for changing severity',
+        widget=forms.Textarea(attrs={'rows': 2}),
+        help_text='Required when changing the reporter’s severity.',
+    )
     confirm_severity = forms.BooleanField(
-        label='I reviewed and confirmed the reported severity',
+        label='I reviewed and confirmed the severity for this report',
         required=True,
     )
+
+    def __init__(self, *args, issue, **kwargs):
+        self.issue = issue
+        initial = kwargs.setdefault('initial', {})
+        initial.setdefault('severity', issue.severity)
+        super().__init__(*args, **kwargs)
+
+    def clean_severity_reason(self):
+        return self.cleaned_data.get('severity_reason', '').strip()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if (
+            cleaned_data.get('severity')
+            and cleaned_data.get('severity') != self.issue.severity
+            and not cleaned_data.get('severity_reason')
+        ):
+            self.add_error('severity_reason', 'Explain why you are changing the reported severity.')
+        return cleaned_data
 
 
 class DepartmentRequestForm(forms.Form):
