@@ -1,6 +1,32 @@
 """Settings for the local ResolveLoop demonstration project."""
 import os
+import re
 from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_local_environment():
+    """Load simple KEY=VALUE settings from the repository's private .env file."""
+    env_path = BASE_DIR / '.env'
+    if not env_path.is_file():
+        return
+
+    for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        name, value = line.split('=', maxsplit=1)
+        name = name.strip()
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name):
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        os.environ.setdefault(name, value)
+
+
+_load_local_environment()
 
 
 def _environment_flag(name, default='false'):
@@ -8,7 +34,6 @@ def _environment_flag(name, default='false'):
     value = os.environ.get(name, default).strip().lower()
     return value in {'1', 'true', 'yes', 'on'}
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('SECRET_KEY', 'local-development-only-change-before-sharing')
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if host.strip()]

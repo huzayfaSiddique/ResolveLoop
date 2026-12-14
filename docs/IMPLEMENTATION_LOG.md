@@ -1,5 +1,13 @@
 # Implementation log
 
+## D-010 — Automatic local `.env` loading and main working branch (implemented)
+
+- Added a standard-library loader in `config/settings.py` for simple key/value lines in the ignored repository-root `.env`. Existing process environment values take precedence. No values are printed and no dependency was added.
+- Updated README setup guidance: configure `.env` once, then run `python manage.py runserver` normally. The application still defaults both AI flags to false when they are absent; the current `.env.example` opts in when copied.
+- Current branch is `main`. The existing local `.env` file is now loaded by Django; runtime inspection confirmed both AI flags are enabled and both Cloudflare settings are present, without displaying their values.
+- `.venv/bin/python manage.py check` passed. No live provider request was made, so real inference and direct routing remain unverified in this session.
+- Approved by the owner on 2026-12-14 and recorded as D-010.
+
 ## D-008 — Super Admin severity correction during routing (implemented, unverified)
 
 - Added a reviewed-severity selector and conditional reason field to the existing manual route form. The Super Admin must confirm the reviewed value; an unexplained correction is rejected.

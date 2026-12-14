@@ -1,5 +1,15 @@
 # Decisions
 
+## D-010 — Load local environment settings automatically and work on main
+
+- **Context:** The owner asked for AI configuration to be ready when running `python manage.py runserver`, without sourcing `.env` manually, and directed that future changes be made on `main`.
+- **Decision:** Load simple key/value settings from the repository-root `.env` during Django settings initialization, with already-exported process variables taking precedence. Keep `.env` ignored and never display its values. Use `main` as the working branch for subsequent repository changes.
+- **Alternatives:** Keep manual shell export and phase branches; add a dotenv dependency; use a small standard-library loader and main.
+- **Rationale:** Meets the requested one-command startup without a new package; `.env` remains local and secret values stay out of logs. The user explicitly directed work on main.
+- **Consequences:** After one-time `.env` setup, Django commands load it automatically. AI inference still requires configured Cloudflare credentials and an eligible new report. AI flags in the file control behavior; unset flags remain false. No deployment, model or workflow-policy change.
+- **Approval:** Explicit owner instruction in the conversation on 2026-12-14: “configurations done in such a way that i just do python manage.py runserver so automatically ai is being setup no need to run these extra commands plus now every change shoudl be done on main”.
+- **Status:** Approved.
+
 ## D-008 — Super Admin may correct provisional severity during routing
 
 - **Context:** Reporters provide an initial severity. The Super Admin's manual routing form only confirmed that value, although the owner expects the reviewer to correct it when the report supports a different severity.
