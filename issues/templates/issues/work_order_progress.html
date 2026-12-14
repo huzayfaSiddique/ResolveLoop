@@ -1,4 +1,5 @@
-<div class="work-progress" role="img" aria-label="Work order {{ order.reference }}: {{ order.get_status_display }}">
-    <span class="work-progress-ring" style="--work-progress:{% if order.status == 'completed' %}100{% elif order.status == 'in_progress' %}67{% else %}34{% endif %}%"><span>{% if order.status == 'completed' %}3{% elif order.status == 'in_progress' %}2{% else %}1{% endif %}<small>of 3</small></span></span>
-    <ol class="work-progress-steps"><li class="{% if order.status == 'assigned' or order.status == 'in_progress' or order.status == 'completed' %}is-done{% endif %}">Assigned</li><li class="{% if order.status == 'in_progress' or order.status == 'completed' %}is-done{% endif %}">In progress</li><li class="{% if order.status == 'completed' %}is-done{% endif %}">Completed</li></ol>
+{% load workspace %}
+<div class="work-progress">
+    {% resolution_loop order.status 'order' %}
+    {% if order.acknowledged_at %}<p class="work-progress-note">Department acknowledged {{ order.acknowledged_at|date:"M j, Y, P" }}</p>{% endif %}
 </div>

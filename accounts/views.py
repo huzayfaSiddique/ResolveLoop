@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
+from django.db.models import Count, Q
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -9,6 +10,8 @@ from django.shortcuts import redirect, render
 from .forms import ReporterCreationForm
 from .models import UserProfile
 from .permissions import REPORTER, ensure_role_groups, role_of
+from issues.models import Issue, WorkOrder
+from issues.access import visible_issues
 
 
 def signup(request):
@@ -41,7 +44,33 @@ def dashboard(request):
     target = {'Super Admin': 'issues:admin_dashboard', 'Department Manager': 'issues:manager_dashboard', 'Worker': 'issues:worker_dashboard'}.get(role)
     if target:
         return redirect(target)
-    return render(request, 'issues/dashboard.html', {'role': role})
+    context = {'role': role}
+    if role == REPORTER:
+        context.update({
+            'reporter_total_reports': Issue.objects.filter(created_by=request.user).count(),
+            'reporter_verification_count': Issue.objects.filter(
+                created_by=request.user,
+                status=Issue.Status.AWAITING_VERIFICATION,
+            ).count(),
+            'reporter_community_count': visible_issues(request.user).count(),
+            'reporter_joined_count': Issue.objects.filter(
+                is_visible=True,
+                affected_users=request.user,
+            ).distinct().count(),
+            'reporter_recent_reports': Issue.objects.filter(created_by=request.user).annotate(
+                required_order_count=Count(
+                    'work_orders',
+                    filter=~Q(work_orders__status=WorkOrder.Status.CANCELLED),
+                    distinct=True,
+                ),
+                completed_order_count=Count(
+                    'work_orders',
+                    filter=Q(work_orders__status=WorkOrder.Status.COMPLETED),
+                    distinct=True,
+                ),
+            ).order_by('-created_at', '-pk')[:5],
+        })
+    return render(request, 'issues/dashboard.html', context)
 
 
 @login_required

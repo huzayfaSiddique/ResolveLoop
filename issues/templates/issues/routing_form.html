@@ -7,7 +7,7 @@
     {% if classifier_result.scores %}<section class="card"><h2>AI suggestions</h2><p class="muted">Scores are independent model scores, not calibrated confidence.</p><ul>{% for item in classifier_result.scores %}<li>{{ item.label }} — {{ item.score|floatformat:3 }}</li>{% endfor %}</ul><p>{{ classifier_result.decision.message }}</p></section>{% elif classifier_result.decision.message %}<p class="muted">AI routing: {{ classifier_result.decision.message }}</p>{% endif %}
     {% if issue.photo %}<p><a href="{% url 'issues:evidence' 'issue_photo' issue.pk %}">Review attached photo</a></p>{% endif %}
     {% if issue.attachment %}<p><a href="{% url 'issues:evidence' 'issue_attachment' issue.pk %}">Review attached PDF</a></p>{% endif %}
-    <form method="post" class="workflow-form">{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}
+    <form method="post" class="workflow-form" data-async-workflow>{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}
         <div class="routing-work-heading"><div><h3>Required department work</h3><p class="muted">Add one department task for each team needed. Keep a single task for straightforward reports.</p></div><span class="routing-work-limit">Up to 10 tasks</span></div>
         {{ formset.management_form }}
         <div class="routing-work-list" data-progressive-formset>
@@ -16,6 +16,6 @@
         <button type="button" class="button-secondary" data-add-formset-item>Add another department task</button>
         <p class="formset-status" data-formset-status aria-live="polite"></p>
         {% if formset.non_form_errors %}<div class="error-note">{{ formset.non_form_errors }}</div>{% endif %}
-        <div class="form-actions"><button type="submit">Create department work orders</button><a href="{% url 'issues:admin_dashboard' %}">Cancel</a></div></form>
+        <div class="form-actions"><button type="submit">Create department work orders</button><a target="_top" href="{% url 'issues:admin_dashboard' %}">Cancel</a></div></form>
 </article>
 {% endblock %}

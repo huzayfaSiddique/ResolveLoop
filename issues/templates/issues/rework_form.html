@@ -3,6 +3,6 @@
 {% block content %}
 <header class="page-heading"><p class="eyebrow">EXPLICIT REWORK · KEEP THE HISTORY</p><h1>Choose what needs another attempt.</h1><p class="lead">Select the completed work that needs another attempt. Existing completion remarks and evidence remain in the activity history.</p></header>
 <article class="card"><h2>{{ issue.title }}</h2><p>{{ issue.location }} · Reopened</p><p class="preserve-lines">{{ issue.description }}</p>
-    <form method="post" class="workflow-form">{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}<button type="submit">Plan selected rework</button></form>
+    <form method="post" class="workflow-form" data-async-workflow>{% csrf_token %}{% include 'partials/form_errors.html' with form=form %}{{ form.as_p }}<button type="submit">Plan selected rework</button></form>
 </article>
 {% endblock %}

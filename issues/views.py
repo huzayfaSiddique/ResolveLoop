@@ -8,11 +8,13 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
@@ -43,6 +45,7 @@ from .intelligence import (
     has_urgent_safety_flag,
 )
 from .models import Department, Issue, IssueUpdate, WorkOrder
+from .presentation import board_lanes
 from .workflow import (
     acknowledge_order,
     apply_ai_routing,
@@ -70,6 +73,35 @@ PRIORITY_WORK_ORDER_PARENT_STATUSES = (
     Issue.Status.AWAITING_VERIFICATION,
     Issue.Status.REOPENED,
 )
+TIMELINE_ACTION_LABELS = {
+    'issue_created': 'Report submitted',
+    'issue_edited': 'Report details updated',
+    'ai_manual_review': 'AI recommended human review',
+    'ai_direct': 'AI recommendation routed for review',
+    'issue_routed': 'Department work routed',
+    'order_acknowledged': 'Department acknowledged work',
+    'worker_assigned': 'Worker assigned',
+    'worker_reassigned': 'Work reassigned',
+    'deadline_changed': 'Work deadline updated',
+    'work_started': 'Work started',
+    'work_completed': 'Work submitted for reporter review',
+    'department_request': 'Department coordination requested',
+    'department_transfer_approved': 'Department transfer approved',
+    'department_request_reviewed': 'Department request reviewed',
+    'issue_status_changed': 'Issue status updated',
+    'issue_verified': 'Reporter accepted the resolution',
+    'issue_reopened': 'Reporter requested rework',
+    'rework_evidence_preserved': 'Earlier resolution evidence preserved',
+    'rework_planned': 'Rework planned',
+    'vote_joined': 'Community member joined the report',
+    'vote_removed': 'Community member left the report',
+}
+PUBLIC_TIMELINE_ACTIONS = {
+    'issue_routed', 'issue_status_changed', 'issue_verified', 'issue_reopened',
+}
+REPORTER_TIMELINE_ACTIONS = PUBLIC_TIMELINE_ACTIONS | {
+    'issue_created', 'work_started', 'work_completed',
+}
 
 
 def _priority_details(issue, now):
@@ -126,6 +158,88 @@ def _monitoring_context(user, now):
     }
 
 
+def _issue_timeline(issue, user, role, *, is_owner):
+    """Build a bounded, comment-free event list after applying role scope."""
+    events = IssueUpdate.objects.filter(issue=issue).select_related(
+        'work_order', 'work_order__department',
+    )
+    can_link_orders = role == 'Super Admin' or is_owner
+    if role == 'Super Admin':
+        pass
+    elif role == MANAGER:
+        department_id = getattr(getattr(user, 'userprofile', None), 'department_id', None)
+        events = events.filter(
+            Q(work_order__department_id=department_id)
+            | Q(work_order__isnull=True, action='issue_status_changed')
+        )
+    elif role == WORKER:
+        events = events.filter(work_order__assigned_to=user).exclude(
+            work_order__status=WorkOrder.Status.CANCELLED,
+        )
+        can_link_orders = True
+    elif is_owner:
+        events = events.filter(action__in=REPORTER_TIMELINE_ACTIONS)
+    elif issue.is_visible:
+        events = events.filter(action__in=PUBLIC_TIMELINE_ACTIONS)
+    else:
+        events = events.none()
+
+    event_count = events.count()
+    selected_events = list(events.order_by('-created_at', '-pk')[:50])
+    selected_events.reverse()
+    timeline = []
+    for event in selected_events:
+        work_order_url = None
+        if event.work_order_id and can_link_orders:
+            if role == 'Super Admin' or event.work_order.status != WorkOrder.Status.CANCELLED:
+                work_order_url = reverse('issues:workorder_detail', args=[event.work_order_id])
+        timeline.append({
+            'label': TIMELINE_ACTION_LABELS.get(event.action, 'Recorded workflow update'),
+            'created_at': event.created_at,
+            'previous_status': event.previous_status,
+            'new_status': event.new_status,
+            'request_type': event.get_request_type_display() if event.request_type else '',
+            'request_state': event.get_request_state_display() if event.request_state else '',
+            'work_order_url': work_order_url,
+        })
+    return {'events': timeline, 'older_count': max(event_count - len(timeline), 0)}
+
+
+def _analytics_status_chart(user):
+    role = role_of(user)
+    if role == 'Super Admin':
+        choices = Issue.Status.choices
+        grouped = Issue.objects.values('status').annotate(count=Count('pk'))
+        heading = 'Parent issue states'
+        total_label = 'parent issues'
+    elif role == MANAGER:
+        choices = WorkOrder.Status.choices
+        grouped = WorkOrder.objects.filter(
+            department_id=user.userprofile.department_id,
+        ).values('status').annotate(count=Count('pk'))
+        heading = f"{user.userprofile.department.name} work-order states"
+        total_label = 'department work orders'
+    else:
+        return {'heading': '', 'total': 0, 'total_label': '', 'items': []}
+
+    counts = {row['status']: row['count'] for row in grouped}
+    total = sum(counts.values())
+    items = [
+        {
+            'key': key,
+            'label': label,
+            'count': counts.get(key, 0),
+            'percent': round(counts.get(key, 0) / total * 100, 1) if total else 0,
+            'url': (
+                f"{reverse('issues:admin_dashboard')}?board-status={key}"
+                if role == 'Super Admin' else f"{reverse('issues:manager_dashboard')}?status={key}"
+            ),
+        }
+        for key, label in choices
+    ]
+    return {'heading': heading, 'total': total, 'total_label': total_label, 'items': items}
+
+
 def _duplicate_review_fields(cleaned_data):
     """Build safe hidden text values for the second, revalidated create POST."""
     fields = []
@@ -162,12 +276,14 @@ class IssueSearchMixin:
         return self._search_form
 
     def filter_queryset(self, queryset):
+        current_vote = Issue.objects.filter(pk=OuterRef('pk'), affected_users=self.request.user)
         queryset = queryset.annotate(
             non_owner_voter_count=Count(
                 'affected_users',
                 filter=~Q(affected_users__pk=F('created_by_id')),
                 distinct=True,
-            )
+            ),
+            user_has_voted=Exists(current_vote),
         ).order_by('-created_at', '-pk')
         form = self.get_search_form()
         if not form.is_valid():
@@ -189,6 +305,9 @@ class IssueSearchMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['search_form'] = self.get_search_form()
+        now = timezone.now()
+        for issue in context['issues']:
+            _priority_details(issue, now)
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['filter_query'] = query_params.urlencode()
@@ -271,6 +390,7 @@ class IssueCreateView(LoginRequiredMixin, CreateView):
         return redirect(self.object.get_absolute_url())
 
 
+@method_decorator(xframe_options_sameorigin, name='dispatch')
 class IssueDetailView(LoginRequiredMixin, DetailView):
     model = Issue
     template_name = 'issues/issue_detail.html'
@@ -313,18 +433,53 @@ class IssueDetailView(LoginRequiredMixin, DetailView):
         context['can_view_order_progress'] = role_can_see_progress
         if role == 'Super Admin':
             context['visible_work_orders'] = self.object.work_orders.select_related('department', 'assigned_to')
-        elif context['is_owner']:
-            context['visible_work_orders'] = required_orders.select_related('department')
         elif role == MANAGER:
             context['visible_work_orders'] = required_orders.filter(
                 department_id=getattr(getattr(self.request.user, 'userprofile', None), 'department_id', None)
             ).select_related('department', 'assigned_to')
         elif role == WORKER:
             context['visible_work_orders'] = required_orders.filter(assigned_to=self.request.user).select_related('department')
+        elif context['is_owner']:
+            context['visible_work_orders'] = required_orders.select_related('department')
         else:
             context['visible_work_orders'] = WorkOrder.objects.none()
+        context['explorer_work_orders'] = WorkOrder.objects.none()
+        context['role'] = role
+        context['priority_details'] = _priority_details(self.object, timezone.now())
+        context['pending_request_count'] = 0
+        context['has_pending_coordination_request'] = False
+        if role == 'Super Admin':
+            context['explorer_work_orders'] = context['visible_work_orders'].exclude(status=WorkOrder.Status.CANCELLED)
+            context['pending_request_count'] = IssueUpdate.objects.filter(
+                issue=self.object,
+                request_state=IssueUpdate.RequestState.PENDING,
+            ).count()
+        elif role == MANAGER:
+            context['explorer_work_orders'] = context['visible_work_orders']
+            context['pending_request_count'] = IssueUpdate.objects.filter(
+                issue=self.object,
+                work_order__department_id=getattr(getattr(self.request.user, 'userprofile', None), 'department_id', None),
+                request_state=IssueUpdate.RequestState.PENDING,
+            ).count()
+        else:
+            context['explorer_work_orders'] = context['visible_work_orders']
+            if context['is_owner']:
+                context['has_pending_coordination_request'] = IssueUpdate.objects.filter(
+                    issue=self.object,
+                    request_state=IssueUpdate.RequestState.PENDING,
+                ).exists()
+        timeline_context = _issue_timeline(
+            self.object,
+            self.request.user,
+            role,
+            is_owner=context['is_owner'],
+        )
+        context['timeline_events'] = timeline_context['events']
+        context['timeline_older_count'] = timeline_context['older_count']
+        context['can_view_ai_routing'] = role == 'Super Admin'
         context['can_verify'] = (
             context['is_owner'] and self.object.status == Issue.Status.AWAITING_VERIFICATION
+            and not context['has_pending_coordination_request']
         )
         parent_order_count = required_orders.count()
         context['can_plan_rework'] = (
@@ -453,6 +608,7 @@ def issue_vote(request, pk):
     return redirect('issues:issue_detail', pk=issue.pk)
 
 
+@xframe_options_sameorigin
 def evidence(request, kind, pk):
     if not request.user.is_authenticated:
         from django.contrib.auth.views import redirect_to_login
@@ -538,6 +694,33 @@ def admin_dashboard(request):
         'pending_requests': pending_requests,
         'work_orders': orders,
     }
+    # Separate bounded board page includes verification and closed states without
+    # changing the existing unresolved priority queue or its filter contract.
+    board_form = SearchForm(request.GET or None, prefix='board')
+    board_records = Issue.objects.select_related('category').prefetch_related(
+        'work_orders__department',
+    ).annotate(
+        non_owner_voter_count=Count('affected_users', filter=~Q(affected_users__pk=F('created_by_id')), distinct=True),
+        required_order_count=Count('work_orders', filter=~Q(work_orders__status=WorkOrder.Status.CANCELLED), distinct=True),
+        completed_order_count=Count('work_orders', filter=Q(work_orders__status=WorkOrder.Status.COMPLETED), distinct=True),
+    )
+    if board_form.is_bound and board_form.is_valid():
+        values = board_form.cleaned_data
+        if values.get('q'):
+            board_records = board_records.filter(
+                Q(title__icontains=values['q'])
+                | Q(location__icontains=values['q'])
+                | Q(description__icontains=values['q'])
+            )
+        for field in ('status', 'category', 'severity'):
+            if values.get(field):
+                board_records = board_records.filter(**{field: values[field]})
+    board_page = Paginator(_rank_priority_items(list(board_records), now), 24).get_page(request.GET.get('board_page'))
+    board_query = request.GET.copy()
+    board_query.pop('board_page', None)
+    context.update({'board_form': board_form, 'board_page': board_page, 'board_query': board_query.urlencode(),
+                    'board_lanes': board_lanes(board_page.object_list),
+                    'board_scope': f'{board_page.paginator.count} matching parent issues; page {board_page.number} of {board_page.paginator.num_pages}.'})
     context.update(_monitoring_context(request.user, now))
     return render(request, 'issues/admin_dashboard.html', context)
 
@@ -570,7 +753,10 @@ def manager_dashboard(request):
         orders = orders.filter(issue__category=filter_values['category'])
     if filter_values.get('department'):
         orders = orders.filter(department=filter_values['department'])
-    ranked_orders = list(orders.exclude(status=WorkOrder.Status.CANCELLED))
+    if filter_values.get('status') == WorkOrder.Status.CANCELLED:
+        ranked_orders = list(orders.filter(status=WorkOrder.Status.CANCELLED))
+    else:
+        ranked_orders = list(orders.exclude(status=WorkOrder.Status.CANCELLED))
     for order in ranked_orders:
         order.issue.non_owner_voter_count = order.non_owner_voter_count
     page_obj, filter_query = _priority_page(
@@ -589,6 +775,9 @@ def manager_dashboard(request):
         'page_obj': page_obj,
         'filter_query': filter_query,
         'pending_requests': pending_requests,
+        'board_lanes': board_lanes(page_obj.object_list, orders=True),
+        'board_scope': f'{page_obj.paginator.count} work orders in your department; page {page_obj.number} of {page_obj.paginator.num_pages}.',
+        'board_title': 'Department work board',
     }
     context.update(_monitoring_context(request.user, now))
     return render(request, 'issues/manager_dashboard.html', context)
@@ -599,10 +788,12 @@ def analytics(request):
     if role_of(request.user) not in {'Super Admin', MANAGER}:
         return render(request, '403.html', status=403)
     now = timezone.now()
+    context = _monitoring_context(request.user, now)
+    context['status_chart'] = _analytics_status_chart(request.user)
     return render(
         request,
         'issues/analytics.html',
-        _monitoring_context(request.user, now),
+        context,
     )
 
 
@@ -632,13 +823,21 @@ def worker_dashboard(request):
     for order in orders:
         order.issue.non_owner_voter_count = order.non_owner_voter_count
     ranked_orders = _rank_priority_items(orders, timezone.now())
+    worker_orders = [
+        order for order in ranked_orders
+        if order.status in {WorkOrder.Status.ASSIGNED, WorkOrder.Status.IN_PROGRESS, WorkOrder.Status.COMPLETED}
+    ]
     return render(request, 'issues/worker_dashboard.html', {
         'assigned_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.ASSIGNED],
         'in_progress_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.IN_PROGRESS],
         'completed_orders': [order for order in ranked_orders if order.status == WorkOrder.Status.COMPLETED],
+        'board_lanes': board_lanes(worker_orders, orders=True),
+        'board_scope': f'{len(worker_orders)} assigned work orders; grouped by current work-order state.',
+        'board_title': 'My assigned work',
     })
 
 
+@xframe_options_sameorigin
 @login_required
 def issue_route(request, pk):
     if role_of(request.user) != 'Super Admin':
@@ -718,6 +917,7 @@ def _work_order_context(request, order, **overrides):
     return context
 
 
+@xframe_options_sameorigin
 @login_required
 def workorder_detail(request, pk):
     order = get_object_or_404(
@@ -873,6 +1073,7 @@ def workorder_complete(request, pk):
     return _render_work_order_error(request, order, completion_form=form)
 
 
+@xframe_options_sameorigin
 @login_required
 def issue_verify(request, pk):
     issue = get_object_or_404(
@@ -904,6 +1105,7 @@ def issue_verify(request, pk):
     return render(request, 'issues/verification_form.html', {'form': form, 'issue': issue})
 
 
+@xframe_options_sameorigin
 @login_required
 def issue_rework(request, pk):
     role = role_of(request.user)

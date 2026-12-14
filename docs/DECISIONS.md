@@ -56,3 +56,18 @@
 - **Approval:** Explicit owner authorization in the conversation dated 2026-12-11: “I authorize the complete ResolveLoop frontend redesign” and “Continue autonomously from UI-0 through UI-5”.
 - **Consequences:** No routine approval pause is required between frontend work packages. Existing backend governance and approval boundaries continue unchanged. D-005 remains historical and is not erased.
 - **Affected documents:** AGENTS.md (frontend-only execution exception), docs/FRONTEND_UPGRADE_SPEC.md (marked superseded), docs/PROJECT_STATE.md, docs/IMPLEMENTATION_LOG.md and docs/VIVA_GUIDE.md.
+
+## D-007 — Owner-authorized V3 interactive frontend
+
+- **Approval:** User requested implementation of `ResolveLoop_Frontend_V3_Implementation_Package` from Downloads on 2026-12-13; its included scope and execution prompt authorize continuous FE-00–FE-14 presentation work.
+- **Decision:** Supersede prior frontend visual direction with board, SVG resolution loops, contextual inspector, departmental explorer and scoped actual data. Use the supplied native HTML/CSS/JS/Django contract. No new runtime dependencies, endpoints, business rules, schema or external data access.
+- **Implementation boundary:** Reuse full-page routes inside a same-origin inspector dialog and retain normal POST redirects; no new async write API. Minimal read-only presentation context is permitted. Existing Cloudflare/privacy/role restrictions remain authoritative.
+- **Alternatives:** Reskin existing long queues; adopt framework/SPA. Selected V3 makes existing backend responsibilities visible with progressive enhancement.
+- **Affected specs:** `docs/frontend_v3/` and project records. Root AGENTS remains unchanged; owner-approved scope is recorded here rather than overwriting governance.
+
+## D-008 — Controlled execution governance v1.2
+
+- **Context:** The owner supplied `AGENTS.md` v1.2 on 2026-12-13. It supersedes the prior V1.1 continuous-execution policy and restores explicit approval for each major phase while retaining the frontend-only continuous execution exception approved for V2 and the V3 package.
+- **Decision:** Follow the v1.2 approval boundaries, environment exceptions, evidence standards, phase handovers and documentation requirements. Keep the FE-00–FE-14 authorization from D-007 intact; it applies only to the V3 frontend presentation work and does not authorize backend contract changes.
+- **Approval:** Explicit owner-provided `AGENTS.md` v1.2 instructions in the 2026-12-13 conversation.
+- **Affected records:** `AGENTS.md` v1.2, `docs/PROJECT_STATE.md`, `docs/IMPLEMENTATION_LOG.md` and `docs/VIVA_GUIDE.md`.

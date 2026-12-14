@@ -4,6 +4,7 @@
     <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
     <nav id="primary-navigation" class="main-nav" aria-label="Main navigation">
         {% if user.is_authenticated %}
+            <button type="button" class="palette-trigger" data-palette-open hidden>Find a page <kbd>Ctrl K</kbd></button>
             <a href="{% url 'issues:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Workspace</a>
             <a href="{% url 'issues:issue_list' %}"{% if request.resolver_match.url_name == 'issue_list' %} aria-current="page"{% endif %}>Community</a>
             <a href="{% url 'issues:my_reports' %}"{% if request.resolver_match.url_name == 'my_reports' %} aria-current="page"{% endif %}>My reports</a>

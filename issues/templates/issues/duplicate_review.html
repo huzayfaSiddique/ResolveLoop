@@ -17,7 +17,7 @@
             {% if match.is_owner %}
                 <a class="button-link" href="{% url 'issues:issue_detail' match.issue.pk %}">View your existing report</a>
             {% else %}
-                <form method="post" action="{% url 'issues:issue_vote' match.issue.pk %}">
+                <form method="post" action="{% url 'issues:issue_vote' match.issue.pk %}" data-async-vote>
                     {% csrf_token %}
                     <input type="hidden" name="action" value="join">
                     <button type="submit">I'm affected too — join this report</button>

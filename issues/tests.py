@@ -459,6 +459,104 @@ class ManualWorkflowViewTests(TestCase):
         self.assertEqual(order.status, WorkOrder.Status.PENDING_ASSIGNMENT)
         self.assertEqual(order.updates.get(action='issue_routed').new_status, Issue.Status.OPEN)
 
+    def test_admin_resolution_board_uses_real_order_counts_and_same_origin_detail(self):
+        first_order = WorkOrder.objects.create(
+            issue=self.issue, department=self.department, task_description='Inspect the ceiling',
+            status=WorkOrder.Status.COMPLETED,
+        )
+        WorkOrder.objects.create(
+            issue=self.issue, department=self.other_department, task_description='Check electrical safety',
+            status=WorkOrder.Status.IN_PROGRESS,
+        )
+        self.issue.status = Issue.Status.IN_PROGRESS
+        self.issue.save(update_fields=['status'])
+        self.login(self.admin)
+
+        response = self.client.get(reverse('issues:admin_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Resolution board')
+        self.assertContains(response, '1/2')
+        self.assertContains(response, 'Facilities · IT')
+        self.assertContains(response, 'data-issue-inspector')
+        issue_detail = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual(issue_detail['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertEqual(first_order.status, WorkOrder.Status.COMPLETED)
+
+    def test_issue_detail_scopes_explorer_and_timeline_to_the_viewing_role(self):
+        department_order = WorkOrder.objects.create(
+            issue=self.issue, department=self.department, task_description='Inspect local ceiling',
+            assigned_to=self.worker, status=WorkOrder.Status.IN_PROGRESS,
+        )
+        other_order = WorkOrder.objects.create(
+            issue=self.issue, department=self.other_department, task_description='Inspect remote wiring',
+            status=WorkOrder.Status.ASSIGNED,
+        )
+        IssueUpdate.objects.create(
+            issue=self.issue, work_order=department_order, actor=self.worker,
+            action='work_started', comment='DO_NOT_RENDER_INTERNAL_NOTE',
+        )
+        IssueUpdate.objects.create(
+            issue=self.issue, work_order=other_order, actor=self.other_manager,
+            action='work_started', comment='OTHER_DEPARTMENT_INTERNAL_NOTE',
+        )
+
+        self.login(self.manager)
+        manager_response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual(manager_response.status_code, 200)
+        self.assertEqual([order.pk for order in manager_response.context['explorer_work_orders']], [department_order.pk])
+        self.assertEqual(len(manager_response.context['timeline_events']), 1)
+        self.assertContains(manager_response, 'Work started')
+        self.assertNotContains(manager_response, 'DO_NOT_RENDER_INTERNAL_NOTE')
+        self.assertNotContains(manager_response, 'OTHER_DEPARTMENT_INTERNAL_NOTE')
+
+        self.login(self.worker)
+        worker_response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertEqual([order.pk for order in worker_response.context['explorer_work_orders']], [department_order.pk])
+        self.assertEqual(len(worker_response.context['timeline_events']), 1)
+
+        self.login(self.reporter)
+        reporter_response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertNotContains(reporter_response, 'DO_NOT_RENDER_INTERNAL_NOTE')
+        self.assertNotContains(reporter_response, 'OTHER_DEPARTMENT_INTERNAL_NOTE')
+
+    def test_manager_owner_still_sees_only_their_department_explorer_nodes(self):
+        manager_owned_issue = Issue.objects.create(
+            title='Manager owned synthetic report', description='Test scope', location='Facilities wing',
+            created_by=self.manager,
+        )
+        own_order = WorkOrder.objects.create(
+            issue=manager_owned_issue, department=self.department, task_description='Own department task',
+        )
+        WorkOrder.objects.create(
+            issue=manager_owned_issue, department=self.other_department, task_description='Other department task',
+        )
+        self.login(self.manager)
+
+        response = self.client.get(reverse('issues:issue_detail', args=[manager_owned_issue.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([order.pk for order in response.context['explorer_work_orders']], [own_order.pk])
+        self.assertNotContains(response, 'Other department task')
+
+    def test_only_super_admin_sees_saved_ai_scores_on_issue_detail(self):
+        self.issue.classifier_result = {
+            'model': '@cf/cloudflare/clef-flash',
+            'scores': [{'department_id': self.department.pk, 'label': 'Facilities', 'score': 0.842}],
+            'decision': {'action': 'manual_review', 'reason': 'automatic_routing_disabled', 'message': 'Manual review is required.'},
+        }
+        self.issue.save(update_fields=['classifier_result'])
+
+        self.login(self.admin)
+        admin_response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertContains(admin_response, 'AI suggestion and route decision')
+        self.assertContains(admin_response, '0.842')
+
+        self.login(self.reporter)
+        reporter_response = self.client.get(reverse('issues:issue_detail', args=[self.issue.pk]))
+        self.assertNotContains(reporter_response, 'AI suggestion and route decision')
+        self.assertNotContains(reporter_response, '0.842')
+
     def test_admin_can_route_multiple_distinct_responsibilities_and_reporter_sees_safe_progress(self):
         self.issue.is_visible = True
         self.issue.save(update_fields=['is_visible'])
